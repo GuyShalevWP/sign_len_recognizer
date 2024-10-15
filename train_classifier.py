@@ -1,37 +1,41 @@
-import pickle  # For loading and saving model and data
-import numpy as np  # For data manipulation
-from sklearn.model_selection import train_test_split  # For splitting data into training and testing sets
-from sklearn.ensemble import RandomForestClassifier  # The machine learning model (Random Forest Classifier)
-from sklearn.metrics import accuracy_score  # To calculate the accuracy of the model
+import pickle
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
 
-# Load the preprocessed data and labels from a pickle file
-data_dict = pickle.load(open('./data.pickle', 'rb'))
+class ModelTrainer:
+    def __init__(self, data_file='data.pickle'):
+        """
+        Initializes the ModelTrainer with the dataset file.
 
-# Convert the data and labels into NumPy arrays
-data = np.asarray(data_dict['data'])
-labels = np.asarray(data_dict['labels'])
+        :param data_file: Path to the dataset file (pickle).
+        """
+        self.data_file = data_file
 
-# Split the data into training and testing sets
-# test_size=0.2 means 20% of the data will be used for testing, 80% for training
-# stratify ensures that the split maintains the proportion of labels (i.e., class balance)
-x_train, x_test, y_train, y_test = train_test_split(data, labels, test_size=0.2, shuffle=True, stratify=labels)
+    def train_model(self):
+        """
+        Loads the dataset, trains a RandomForestClassifier, evaluates it, and saves the trained model.
+        """
+        # Load the dataset from the pickle file
+        with open(self.data_file, 'rb') as f:
+            data_dict = pickle.load(f)
 
-# Initialize a RandomForestClassifier model
-model = RandomForestClassifier()
+        data = np.asarray(data_dict['data'])  # Features (hand landmarks)
+        labels = np.asarray(data_dict['labels'])  # Labels (gesture classes)
 
-# Train the model using the training data (x_train) and labels (y_train)
-model.fit(x_train, y_train)
+        # Split data into training and testing sets
+        x_train, x_test, y_train, y_test = train_test_split(data, labels, test_size=0.2, stratify=labels)
 
-# Predict the labels for the test data (x_test)
-y_predict = model.predict(x_test)
+        # Train a RandomForestClassifier
+        model = RandomForestClassifier()
+        model.fit(x_train, y_train)
 
-# Calculate the accuracy of the model by comparing the predictions with the actual labels (y_test)
-score = accuracy_score(y_predict, y_test)
+        # Evaluate the model
+        y_predict = model.predict(x_test)
+        score = accuracy_score(y_predict, y_test)
+        print(f'{score * 100}% of samples were classified correctly!')
 
-# Print the percentage of correctly classified samples
-print('{}% of samples were classified correctly !'.format(score * 100))
-
-# Save the trained model to a pickle file
-f = open('model.p', 'wb')
-pickle.dump({'model': model}, f)
-f.close()
+        # Save the trained model to a pickle file
+        with open('model.p', 'wb') as f:
+            pickle.dump({'model': model}, f)
