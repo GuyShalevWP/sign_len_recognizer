@@ -7,20 +7,30 @@ import warnings
 warnings.filterwarnings("ignore")
 
 class GestureRecognizer:
-    def __init__(self, model_file='model.p', data_file='data.pickle'):
+    def __init__(self, model_file='model.p', data_file='data.pickle', label_dict_file='labels_dict.pickle'):
         """
-        Initializes the GestureRecognizer with the trained model and dataset.
+        Initializes the GestureRecognizer with the trained model, dataset, and label dictionary.
 
-        :param model_file: Path to the trained model file (pickle).
-        :param data_file: Path to the dataset file (pickle).
+        :param model_file: Path to the trained model file.
+        :param data_file: Path to the dataset file.
+        :param label_dict_file: Path to the label dictionary file.
         """
         self.model = pickle.load(open(model_file, 'rb'))['model']  # Load the trained model
         self.dataset = pickle.load(open(data_file, 'rb'))  # Load the dataset
         self.cap = cv2.VideoCapture(0)  # Start webcam feed
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
-        self.labels_dict = {0: 'A', 1: 'B', 2: 'G', 3: 'L', 4: 'V'}  # Class labels
-        self.reverse_labels_dict = {v: str(k) for k, v in self.labels_dict.items()}  # Reverse map for prediction
+        self.labels_dict = self.load_labels_dict(label_dict_file)  # Load the label dictionary
+
+    def load_labels_dict(self, label_dict_file):
+        """
+        Load the label dictionary from file.
+
+        :param label_dict_file: Path to the label dictionary file.
+        :return: A dictionary mapping numeric labels to letters.
+        """
+        with open(label_dict_file, 'rb') as f:
+            return pickle.load(f)
 
     def is_similar(self, current_hand_data, predicted_character, tolerance=0.2):
         """
@@ -31,7 +41,7 @@ class GestureRecognizer:
         :param tolerance: Tolerance value to accept or reject the match.
         :return: True if the hand landmarks are similar to the stored data, False otherwise.
         """
-        predicted_label = self.reverse_labels_dict.get(predicted_character)
+        predicted_label = [k for k, v in self.labels_dict.items() if v == predicted_character][0]
         matching_data = [self.dataset['data'][i] for i, label in enumerate(self.dataset['labels']) if label == predicted_label]
 
         if not matching_data:
@@ -77,7 +87,7 @@ class GestureRecognizer:
 
                         # Verify that the current gesture matches the stored gestures
                         if self.is_similar(hand_data_aux, predicted_character):
-                            cv2.putText(frame, predicted_character, (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 0, 0), 3)
+                            cv2.putText(frame, predicted_character, (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3)
 
             cv2.imshow('frame', frame)  # Display the video feed
             if cv2.waitKey(1) == ord('q'):
