@@ -3,8 +3,8 @@ import pickle
 import cv2
 import mediapipe as mp
 import numpy as np
-
 import warnings
+
 warnings.filterwarnings("ignore")
 
 class GestureRecognizer:
@@ -17,20 +17,20 @@ class GestureRecognizer:
         :param label_dict_file: Path to the label dictionary file.
         """
         # Load the trained model
-        self.model = pickle.load(open(model_file, 'rb'))['model']  
+        self.model = pickle.load(open(model_file, 'rb'))['model']
         # Load the dataset
-        self.dataset = pickle.load(open(data_file, 'rb'))  
+        self.dataset = pickle.load(open(data_file, 'rb'))
         # Start webcam feed
-        self.cap = find_working_camera()  
+        self.cap = find_working_camera()
 
         if not self.cap:
             print("Couldn't find any camera. Check if the camera is connected.")
             return
-        
+
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
         # Load the label dictionary
-        self.labels_dict = self.load_labels_dict(label_dict_file)  
+        self.labels_dict = self.load_labels_dict(label_dict_file)
 
     def load_labels_dict(self, label_dict_file):
         """
@@ -64,46 +64,50 @@ class GestureRecognizer:
                 return True
         return False
 
-    def recognize(self):
+    def get_frame(self):
         """
-        Captures video from the webcam and performs real-time gesture recognition using the trained model.
+        Captures video from the webcam, processes it with MediaPipe, and returns a frame suitable for display.
+        This is used to update the QLabel in the PyQt6 window.
         """
-        while True:
-            ret, frame = self.cap.read()
-            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            results = self.hands.process(frame_rgb)
+        ret, frame = self.cap.read()
+        if not ret:
+            return None
 
-            # If hand landmarks are detected
-            if results.multi_hand_landmarks:
-                for hand_landmarks in results.multi_hand_landmarks:
-                    hand_data_aux = []
-                    x_hand = []
-                    y_hand = []
+        # Process the frame with MediaPipe for hand landmarks
+        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results = self.hands.process(frame_rgb)
 
-                    # Extract x and y coordinates of each landmark
-                    for lm in hand_landmarks.landmark:
-                        x_hand.append(lm.x)
-                        y_hand.append(lm.y)
+        # If hand landmarks are detected
+        if results.multi_hand_landmarks:
+            for hand_landmarks in results.multi_hand_landmarks:
+                hand_data_aux = []
+                x_hand = []
+                y_hand = []
 
-                    # Normalize the coordinates
-                    for lm in hand_landmarks.landmark:
-                        hand_data_aux.append(lm.x - min(x_hand))
-                        hand_data_aux.append(lm.y - min(y_hand))
+                # Extract x and y coordinates of each landmark
+                for lm in hand_landmarks.landmark:
+                    x_hand.append(lm.x)
+                    y_hand.append(lm.y)
 
-                    # Ensure correct landmark count
-                    if len(hand_data_aux) == 42:
-                        prediction = self.model.predict([np.asarray(hand_data_aux)])
-                        predicted_character = self.labels_dict[int(prediction[0])]
+                # Normalize the coordinates
+                for lm in hand_landmarks.landmark:
+                    hand_data_aux.append(lm.x - min(x_hand))
+                    hand_data_aux.append(lm.y - min(y_hand))
 
-                        # Verify that the current gesture matches the stored gestures
-                        if self.is_similar(hand_data_aux, predicted_character):
-                            cv2.putText(frame, predicted_character, (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3)
+                # Ensure correct landmark count
+                if len(hand_data_aux) == 42:
+                    prediction = self.model.predict([np.asarray(hand_data_aux)])
+                    predicted_character = self.labels_dict[int(prediction[0])]
 
-            # Display the video feed
-            cv2.imshow('frame', frame)  
-            if cv2.waitKey(1) == ord('q'):
-                break
+                    # Verify that the current gesture matches the stored gestures
+                    if self.is_similar(hand_data_aux, predicted_character):
+                        cv2.putText(frame, predicted_character, (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3)
 
-        # Release webcam and close windows when done
-        self.cap.release()
-        cv2.destroyAllWindows()
+        return frame
+
+    def release_camera(self):
+        """
+        Releases the webcam resource when recognition is stopped.
+        """
+        if self.cap and self.cap.isOpened():
+            self.cap.release()

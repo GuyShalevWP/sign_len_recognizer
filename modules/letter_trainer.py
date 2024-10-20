@@ -24,12 +24,11 @@ class LetterTrainer:
             pickle.dump(self.labels_dict, f)
         print(f"Label dictionary saved to {self.labels_dict_file}.")
 
-    def add_letter(self):
-        # Defer the import to avoid circular dependency
+    def add_letter(self, letter):
+        """ Add a new letter to the dataset for training."""
         from modules import ImageCollector, DatasetCreator, ModelTrainer
 
-        # Get the letter from the user
-        letter = input("Enter the letter you want to teach (A-Z): ").upper()
+        letter = letter.upper()  # Ensure the letter is uppercase
 
         # Check if the letter is already in the label dictionary
         if letter in self.labels_dict.values():
