@@ -4,19 +4,22 @@ import pickle
 import mediapipe as mp
 
 class DatasetCreator:
-    def __init__(self, data_dir='./data', label_dict_file='labels_dict.pickle'):
+    def __init__(self, data_dir='./data', dataset_file='./datasets/data.pickle', label_dict_file='./label_dict/labels_dict.pickle'):
         """
         Initializes the DatasetCreator and loads the label-to-letter mapping.
         If no mapping exists, it creates a new one.
 
         :param data_dir: Directory where collected images are stored.
+        :param dataset_file: Path to the dataset file.
         :param label_dict_file: File to store the label-to-letter mapping.
         """
         self.data_dir = data_dir
+        self.dataset_file = dataset_file
         self.label_dict_file = label_dict_file
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
         self.labels_dict = self.load_labels_dict()  # Load the label-to-letter mapping
+        self.data, self.labels = self.load_existing_dataset()  # Load existing dataset, if any
         
         print(self.labels_dict)
 
@@ -37,14 +40,23 @@ class DatasetCreator:
         with open(self.label_dict_file, 'wb') as f:
             pickle.dump(self.labels_dict, f)
 
+    def load_existing_dataset(self):
+        """
+        Load the existing dataset from the pickle file if it exists.
+        Otherwise, return empty lists for data and labels.
+        """
+        if os.path.exists(self.dataset_file):
+            with open(self.dataset_file, 'rb') as f:
+                dataset = pickle.load(f)
+                return dataset['data'], dataset['labels']
+        else:
+            return [], []
+
     def create_dataset(self):
         """
         Processes images from the data directory to extract hand landmarks and creates a dataset.
-        Saves the dataset as a pickle file.
+        Appends to the existing dataset if it exists.
         """
-        data = []
-        labels = []
-
         # Loop through each numeric directory in the data directory
         for dir_ in os.listdir(self.data_dir):
             class_dir = os.path.join(self.data_dir, dir_)
@@ -79,10 +91,10 @@ class DatasetCreator:
                             data_aux.append(lm.x - min(x_))
                             data_aux.append(lm.y - min(y_))
 
-                        data.append(data_aux)
-                        labels.append(label_int)  # Store class label as an integer
+                        self.data.append(data_aux)
+                        self.labels.append(label_int)  # Store class label as an integer
 
-        # Save the processed data and labels as a pickle file
-        with open('data.pickle', 'wb') as f:
-            pickle.dump({'data': data, 'labels': labels}, f)
-
+        # Save the updated dataset
+        with open(self.dataset_file, 'wb') as f:
+            pickle.dump({'data': self.data, 'labels': self.labels}, f)
+        print(f"Dataset updated with new data and saved to {self.dataset_file}")

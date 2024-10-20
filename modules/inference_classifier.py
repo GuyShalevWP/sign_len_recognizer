@@ -1,3 +1,4 @@
+from utils.camera.camera_utils import find_working_camera
 import pickle
 import cv2
 import mediapipe as mp
@@ -7,7 +8,7 @@ import warnings
 warnings.filterwarnings("ignore")
 
 class GestureRecognizer:
-    def __init__(self, model_file='model.p', data_file='data.pickle', label_dict_file='labels_dict.pickle'):
+    def __init__(self, model_file='./models/model.p', data_file='./datasets/data.pickle', label_dict_file='./label_dict/labels_dict.pickle'):
         """
         Initializes the GestureRecognizer with the trained model, dataset, and label dictionary.
 
@@ -15,12 +16,21 @@ class GestureRecognizer:
         :param data_file: Path to the dataset file.
         :param label_dict_file: Path to the label dictionary file.
         """
-        self.model = pickle.load(open(model_file, 'rb'))['model']  # Load the trained model
-        self.dataset = pickle.load(open(data_file, 'rb'))  # Load the dataset
-        self.cap = cv2.VideoCapture(0)  # Start webcam feed
+        # Load the trained model
+        self.model = pickle.load(open(model_file, 'rb'))['model']  
+        # Load the dataset
+        self.dataset = pickle.load(open(data_file, 'rb'))  
+        # Start webcam feed
+        self.cap = find_working_camera()  
+
+        if not self.cap:
+            print("Couldn't find any camera. Check if the camera is connected.")
+            return
+        
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
-        self.labels_dict = self.load_labels_dict(label_dict_file)  # Load the label dictionary
+        # Load the label dictionary
+        self.labels_dict = self.load_labels_dict(label_dict_file)  
 
     def load_labels_dict(self, label_dict_file):
         """
@@ -89,7 +99,8 @@ class GestureRecognizer:
                         if self.is_similar(hand_data_aux, predicted_character):
                             cv2.putText(frame, predicted_character, (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 255, 0), 3)
 
-            cv2.imshow('frame', frame)  # Display the video feed
+            # Display the video feed
+            cv2.imshow('frame', frame)  
             if cv2.waitKey(1) == ord('q'):
                 break
 

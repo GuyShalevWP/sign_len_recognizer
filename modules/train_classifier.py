@@ -5,7 +5,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score
 
 class ModelTrainer:
-    def __init__(self, data_file='data.pickle'):
+    def __init__(self, data_file='./datasets/data.pickle'):
         """
         Initializes the ModelTrainer with the dataset file.
 
@@ -37,5 +37,5 @@ class ModelTrainer:
         print(f'{score * 100}% of samples were classified correctly!')
 
         # Save the trained model to a pickle file
-        with open('model.p', 'wb') as f:
+        with open('./models/model.p', 'wb') as f:
             pickle.dump({'model': model}, f)
