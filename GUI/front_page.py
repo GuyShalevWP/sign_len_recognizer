@@ -1,5 +1,4 @@
-from PySide6.QtWidgets import QMainWindow, QMenu
-from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QMainWindow
 from GUI.ui_index import Ui_MainWindow
 from GUI.recognize.recognize_page import RecognizePage
 

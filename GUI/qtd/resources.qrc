@@ -1,0 +1,23 @@
+<RCC>
+  <qresource>
+    <file>icons/user.png</file>
+    <file>icons/menus.png</file>
+    <file>icons/logout.png</file>
+    <file>icons/settings.png</file>
+    <file>icons/dashboard.png</file>
+    <file>icons/dashboard-bold.png</file>
+    <file>icons/graduation-hat.png</file>
+    <file>icons/history.png</file>
+    <file>icons/history-bold.png</file>
+    <file>icons/info.png</file>
+    <file>icons/log.png</file>
+    <file>icons/log-bold.png</file>
+    <file>icons/max-size.png</file>
+    <file>icons/minimize-sign.png</file>
+    <file>icons/packman.png</file>
+    <file>icons/photo-camera-interface-symbol-for.png</file>
+    <file>icons/text-to-speech.png</file>
+    <file>icons/text-to-speech-bold.png</file>
+    <file>icons/x.png</file>
+  </qresource>
+</RCC>
