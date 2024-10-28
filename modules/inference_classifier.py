@@ -3,8 +3,8 @@ import pickle
 import cv2
 import mediapipe as mp
 import numpy as np
-import warnings
 
+import warnings
 warnings.filterwarnings("ignore")
 
 class GestureRecognizer:

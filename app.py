@@ -1,13 +1,12 @@
 import sys
-from PyQt6.QtWidgets import QApplication
-from GUI.main_window import MainWindow
+from PySide6.QtWidgets import QApplication
+from GUI.front_page import MySideBar
 
 def main():
     app = QApplication(sys.argv)
-    window = MainWindow()
-    window.resize(800, 600)  # Adjust window size to fit the video feed
+    window = MySideBar()
     window.show()
-    sys.exit(app.exec())
+    app.exec()
 
 if __name__ == "__main__":
     main()
