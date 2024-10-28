@@ -1,7 +1,7 @@
 from PySide6.QtWidgets import QMainWindow, QMenu
 from PySide6.QtGui import QAction
 from GUI.ui_index import Ui_MainWindow
-from GUI.recognize.recognizePage import RecognizePage
+from GUI.recognize.recognize_page import RecognizePage
 
 class MySideBar(QMainWindow, Ui_MainWindow):
     def __init__(self):

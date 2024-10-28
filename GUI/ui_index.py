@@ -546,24 +546,31 @@ class Ui_MainWindow(object):
         self.label_5.setLayoutDirection(Qt.LeftToRight)
         self.label_5.setStyleSheet(u"")
         self.label_5.setAlignment(Qt.AlignCenter)
-        self.lineEdit_2 = QLineEdit(self.page_3)
-        self.lineEdit_2.setObjectName(u"lineEdit_2")
-        self.lineEdit_2.setGeometry(QRect(200, 350, 291, 31))
-        self.lineEdit_2.setMinimumSize(QSize(0, 31))
-        self.lineEdit_2.setMaximumSize(QSize(16777215, 31))
-        self.lineEdit_2.setFont(font)
-        self.lineEdit_2.setStyleSheet(u"QLineEdit{\n"
+        self.letter_train_textbox = QLineEdit(self.page_3)
+        self.letter_train_textbox.setObjectName(u"letter_train_textbox")
+        self.letter_train_textbox.setGeometry(QRect(200, 350, 291, 31))
+        self.letter_train_textbox.setMinimumSize(QSize(0, 31))
+        self.letter_train_textbox.setMaximumSize(QSize(16777215, 31))
+        self.letter_train_textbox.setFont(font)
+        self.letter_train_textbox.setStyleSheet(u"QLineEdit{\n"
 "	\n"
 "	padding-left: 20px;\n"
 "	border: 1px solid #9290C3;\n"
 "	border-radius: 10px;\n"
 "}")
-        self.pushButton = QPushButton(self.page_3)
-        self.pushButton.setObjectName(u"pushButton")
-        self.pushButton.setGeometry(QRect(570, 350, 151, 31))
-        self.pushButton.setFont(font)
-        self.pushButton.setStyleSheet(u"border: 1px solid #535C91;\n"
-"border-radius: 10px;")
+        self.start_teach_btn = QPushButton(self.page_3)
+        self.start_teach_btn.setObjectName(u"start_teach_btn")
+        self.start_teach_btn.setGeometry(QRect(570, 350, 151, 31))
+        self.start_teach_btn.setFont(font2)
+        self.start_teach_btn.setStyleSheet(u"QPushButton{\n"
+"	border: 1px solid #9290C3;\n"
+"	border-radius: 10px;\n"
+"}\n"
+"\n"
+"QPushButton:hover{\n"
+"	color: #1B1A55;\n"
+"	background-color: rgb(83, 92, 145);\n"
+"}")
         self.stackedWidget.addWidget(self.page_3)
         self.page_4 = QWidget()
         self.page_4.setObjectName(u"page_4")
@@ -635,9 +642,9 @@ class Ui_MainWindow(object):
         self.label_7.setText(QCoreApplication.translate("MainWindow", u"Dashboard", None))
         self.label.setText(QCoreApplication.translate("MainWindow", u"Recognize", None))
         self.label_5.setText(QCoreApplication.translate("MainWindow", u"Teach", None))
-        self.lineEdit_2.setText("")
-        self.lineEdit_2.setPlaceholderText(QCoreApplication.translate("MainWindow", u"Enter letter (A-Z) to train", None))
-        self.pushButton.setText(QCoreApplication.translate("MainWindow", u"Start Train", None))
+        self.letter_train_textbox.setText("")
+        self.letter_train_textbox.setPlaceholderText(QCoreApplication.translate("MainWindow", u"Enter letter (A-Z) to train", None))
+        self.start_teach_btn.setText(QCoreApplication.translate("MainWindow", u"Start Train", None))
         self.label_6.setText(QCoreApplication.translate("MainWindow", u"Speach To Text", None))
         self.label_8.setText(QCoreApplication.translate("MainWindow", u"Settings", None))
     # retranslateUi
