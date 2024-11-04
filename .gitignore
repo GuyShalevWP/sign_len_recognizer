@@ -1,4 +1,11 @@
 # model.p
 # data.pickle
 __pycache__
-data
+
+# Ignore everything in the "data" folder
+data/*
+old_files/data
+# Unignore the "landmarks" folder within "data"
+!data/landmarks/
+
+
