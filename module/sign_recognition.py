@@ -2,6 +2,7 @@ import cv2
 import mediapipe as mp
 import numpy as np
 import tensorflow as tf
+
 from utils.initializers_util import initialize_labels  # Assuming this handles label decoding
 
 class SignLanguageRecognizer:

@@ -2,10 +2,10 @@
 Opens the webcam, displays an example sign image in the frame, and captures labeled PNG images.
 Press "Space" to start a countdown, then capture a set number of images saved with timestamps.
 """
-
-import cv2
 import time
 from pathlib import Path
+import cv2
+
 from utils.image_utils import load_example_image, overlay_example_sign
 
 class CollectImages:

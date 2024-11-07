@@ -1,10 +1,12 @@
 """
 Takes images form data folder and converts it to dataset
 """
-import cv2
-import pickle
-import mediapipe as mp
 import os
+import pickle
+import cv2
+import mediapipe as mp
+
+from utils.image_utils import delete_image_dir
 from utils.initializers_util import initialize_labels
 
 class PreprocessImages:
@@ -39,7 +41,6 @@ class PreprocessImages:
         Processes each image to extract hand landmarks and label data using relative positioning,
         and saves the updated landmarks and labels immediately after processing.
         """
-        NONE_LABEL = 0
 
         # Process each label directory in the image directory
         for dir_ in os.listdir(self.image_dir):
@@ -80,13 +81,11 @@ class PreprocessImages:
                         self.labels.append(label_int)
                 else:
                     continue
-                    # print(f"Check: {img_path}")
-                #     # If no hands are detected, add a "None" class entry
-                #     self.data.append([0] * 42)  # Assuming 21 landmarks with x, y positions, use 0-filled data
-                #     self.labels.append(NONE_LABEL)
 
         # Save updated landmarks and labels directly within this method
         os.makedirs(os.path.dirname(self.landmarks_save_path), exist_ok=True)
         with open(self.landmarks_save_path, 'wb') as f:
             pickle.dump({'data': self.data, 'labels': self.labels}, f)
         print(f"Dataset updated with new data and saved to {self.landmarks_save_path}")
+
+        delete_image_dir(self.image_dir)
