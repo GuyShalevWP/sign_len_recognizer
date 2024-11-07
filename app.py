@@ -3,11 +3,12 @@ from module.model_trainer import ModelTrainer
 from module.sign_recognition import SignLanguageRecognizer
 from module.sign_trainer import SignTrainer
 from module.collect_images import CollectImages
+from module.sign_translator import SignTranslator
 
 def main():
 
-    tarin = SignTrainer()
-    tarin.add_sign()
+    # tarin = SignTrainer()
+    # tarin.add_sign()
 
     # collect_img = CollectImages(99999)
     # collect_img.capture_images()
@@ -23,6 +24,10 @@ def main():
     # Instantiate and start the sign language recognizer
     # recognizer = SignLanguageRecognizer()
     # recognizer.start_recognition()
+
+    # Instantiate and start the sign language translator
+    translator = SignTranslator()
+    translator.start_translation()
 
 
 if __name__ == "__main__":

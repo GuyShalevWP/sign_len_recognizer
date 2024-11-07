@@ -14,7 +14,6 @@ def initialize_labels(labels_dir='./dict/labels_eng.pkl'):
     # Define predefined labels with mixed data types for values (numbers as integers, letters as strings)
     predefined_labels = {i: str(i) for i in range(11)}  # Numbers 0-10 as {0: "0", 1: "1", ...}
     predefined_labels.update({i + 11: chr(65 + i) for i in range(26)})  # Letters A-Z as {11: "A", 12: "B", ...}
-    predefined_labels[9999] = "BLANK"  # Blank label as {9999: "BLANK"}
 
     labels_path = Path(labels_dir)
 
