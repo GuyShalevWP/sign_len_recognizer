@@ -6,8 +6,8 @@ from module.collect_images import CollectImages
 
 def main():
 
-    # tarin = SignTrainer()
-    # tarin.add_sign()
+    tarin = SignTrainer()
+    tarin.add_sign()
 
     # collect_img = CollectImages(99999)
     # collect_img.capture_images()
@@ -21,8 +21,8 @@ def main():
     # model_train.build_and_train()
 
     # Instantiate and start the sign language recognizer
-    recognizer = SignLanguageRecognizer()
-    recognizer.start_recognition()
+    # recognizer = SignLanguageRecognizer()
+    # recognizer.start_recognition()
 
 
 if __name__ == "__main__":

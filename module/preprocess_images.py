@@ -1,3 +1,6 @@
+"""
+Takes images form data folder and converts it to dataset
+"""
 import cv2
 import pickle
 import mediapipe as mp

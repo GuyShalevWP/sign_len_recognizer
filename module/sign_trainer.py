@@ -45,7 +45,7 @@ class SignTrainer:
             print(f"New label '{label}' assigned to sign '{sign}'.")
 
         # Step 1: Initialize CollectImages with the label and data directory
-        collector = CollectImages(label_indx=label)
+        collector = CollectImages(label_indx=label, label_name=sign)
         collector.capture_images()
 
         # Step 2: Initialize PreprocessImages to create dataset

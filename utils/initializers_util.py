@@ -1,3 +1,6 @@
+"""
+Maneges the necessary initializes in the program
+"""
 import pickle
 from pathlib import Path
 
