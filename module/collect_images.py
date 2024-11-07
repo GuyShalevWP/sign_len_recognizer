@@ -80,7 +80,7 @@ class CollectImages:
                         break
                     # Overlay the example image in the top left corner during capture
                     if self.example_image is not None:
-                        overlay_image(frame, self.example_image)
+                        overlay_example_sign(frame, self.example_image)
                     # Generate a unique filename using the timestamp
                     filename = f"{self.output_dir}/{self.label_dir}_{int(time.time() * 1000)}.png"
                     cv2.imshow("Frame", frame)  # Show the frame
