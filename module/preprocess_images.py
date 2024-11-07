@@ -36,6 +36,8 @@ class PreprocessImages:
         Processes each image to extract hand landmarks and label data using relative positioning,
         and saves the updated landmarks and labels immediately after processing.
         """
+        NONE_LABEL = 0
+
         # Process each label directory in the image directory
         for dir_ in os.listdir(self.image_dir):
             class_dir = os.path.join(self.image_dir, dir_)
@@ -55,6 +57,7 @@ class PreprocessImages:
                 results = self.hands.process(img_rgb)
 
                 if results.multi_hand_landmarks:
+                    # Process each detected hand in the image
                     for hand_landmarks in results.multi_hand_landmarks:
                         data_aux = []
                         x_ = []
@@ -72,6 +75,12 @@ class PreprocessImages:
 
                         self.data.append(data_aux)
                         self.labels.append(label_int)
+                else:
+                    continue
+                    # print(f"Check: {img_path}")
+                #     # If no hands are detected, add a "None" class entry
+                #     self.data.append([0] * 42)  # Assuming 21 landmarks with x, y positions, use 0-filled data
+                #     self.labels.append(NONE_LABEL)
 
         # Save updated landmarks and labels directly within this method
         os.makedirs(os.path.dirname(self.landmarks_save_path), exist_ok=True)

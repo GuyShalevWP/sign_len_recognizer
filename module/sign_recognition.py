@@ -4,81 +4,107 @@ import numpy as np
 import tensorflow as tf
 from utils.initializers_util import initialize_labels  # Assuming this handles label decoding
 
-# Load the trained model and label encoder
-model = tf.keras.models.load_model('./model/sign_language_model.keras')  # Load the .keras model
-labels_dict = initialize_labels('./dict/labels_eng.pkl')  # Load or initialize label dictionary
+class SignLanguageRecognizer:
+    def __init__(self, model_path='./model/sign_language_model.keras', labels_path='./dict/labels_eng.pkl', camera_index=0):
+        """
+        Initializes the SignLanguageRecognizer class for real-time hand sign recognition.
+        
+        :param model_path: Path to the trained model file.
+        :param labels_path: Path to the labels dictionary file.
+        :param camera_index: Index of the camera to use for capturing video.
+        """
+        self.model = tf.keras.models.load_model(model_path)
+        self.labels_dict = initialize_labels(labels_path)
+        self.cap = cv2.VideoCapture(camera_index)
+        self.mp_hands = mp.solutions.hands
+        self.hands = self.mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
+        self.mp_drawing = mp.solutions.drawing_utils
+        self.mp_drawing_styles = mp.solutions.drawing_styles
 
-# Initialize video capture for webcam
-cap = cv2.VideoCapture(0)  # Change to `1` or `2` if multiple webcams are connected
+    def process_frame(self, frame):
+        """
+        Processes a single video frame to detect hand landmarks and make a prediction for each hand detected.
 
-# Initialize MediaPipe Hands model for hand landmark detection
-mp_hands = mp.solutions.hands
-mp_drawing = mp.solutions.drawing_utils
-mp_drawing_styles = mp.solutions.drawing_styles
-hands = mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
+        :param frame: A single frame from the video capture.
+        :return: Frame with predictions and bounding boxes drawn for each detected hand.
+        """
+        H, W, _ = frame.shape
+        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)  # Convert frame to RGB for MediaPipe
 
-# Main loop to continuously capture and process frames from the webcam
-while True:
-    data_aux = []  # List to store normalized landmark positions for model input
-    x_ = []  # List to store x-coordinates for bounding box
-    y_ = []  # List to store y-coordinates for bounding box
+        # Process frame with MediaPipe Hands model to detect landmarks
+        results = self.hands.process(frame_rgb)
+        if results.multi_hand_landmarks:
+            # Process each detected hand
+            for hand_landmarks in results.multi_hand_landmarks:
+                data_aux, x_, y_ = [], [], []
 
-    ret, frame = cap.read()  # Capture a frame from the webcam
-    if not ret:
-        print("Error: Could not capture image from webcam.")
-        break
+                # Draw hand landmarks on the frame for visualization
+                self.mp_drawing.draw_landmarks(
+                    frame, hand_landmarks, self.mp_hands.HAND_CONNECTIONS,
+                    self.mp_drawing_styles.get_default_hand_landmarks_style(),
+                    self.mp_drawing_styles.get_default_hand_connections_style()
+                )
 
-    H, W, _ = frame.shape  # Get frame dimensions
-    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)  # Convert frame to RGB for MediaPipe
+                # Extract and normalize hand landmarks
+                for lm in hand_landmarks.landmark:
+                    x_.append(lm.x)
+                    y_.append(lm.y)
 
-    # Process frame with MediaPipe Hands model to detect landmarks
-    results = hands.process(frame_rgb)
-    if results.multi_hand_landmarks:
-        # Draw hand landmarks on the frame for visualization
-        for hand_landmarks in results.multi_hand_landmarks:
-            mp_drawing.draw_landmarks(
-                frame,  # Image to draw on
-                hand_landmarks,  # Hand landmarks to draw
-                mp_hands.HAND_CONNECTIONS,  # Connections to draw between landmarks
-                mp_drawing_styles.get_default_hand_landmarks_style(),
-                mp_drawing_styles.get_default_hand_connections_style()
-            )
+                # Normalize landmark positions relative to the hand's bounding box
+                for lm in hand_landmarks.landmark:
+                    data_aux.append(lm.x - min(x_))
+                    data_aux.append(lm.y - min(y_))
 
-        # Extract and normalize hand landmarks
-        for hand_landmarks in results.multi_hand_landmarks:
-            for lm in hand_landmarks.landmark:
-                x_.append(lm.x)  # Store x-coordinate
-                y_.append(lm.y)  # Store y-coordinate
+                # Define bounding box for the detected hand
+                x1, y1 = int(min(x_) * W) - 10, int(min(y_) * H) - 10
+                x2, y2 = int(max(x_) * W) + 10, int(max(y_) * H) + 10
 
-            # Normalize landmark positions relative to the hand's bounding box
-            for lm in hand_landmarks.landmark:
-                data_aux.append(lm.x - min(x_))
-                data_aux.append(lm.y - min(y_))
+                # Predict the sign language character for the current hand
+                predicted_character = self.predict(data_aux)
 
-        # Define the bounding box around the hand for visual feedback
-        x1, y1 = int(min(x_) * W) - 10, int(min(y_) * H) - 10
-        x2, y2 = int(max(x_) * W) + 10, int(max(y_) * H) + 10
+                # Draw bounding box and predicted label for each hand
+                cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 0), 4)
+                cv2.putText(
+                    frame, predicted_character, (x1, y1 - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 0, 0), 3, cv2.LINE_AA
+                )
+        return frame
 
-        # Convert data_aux to a numpy array and make a prediction
-        data_aux = np.array(data_aux).reshape(1, -1)  # Reshape to match model input
-        prediction = model.predict(data_aux)
-        predicted_index = np.argmax(prediction)  # Get the index of the highest confidence prediction
+    def predict(self, data_aux):
+        """
+        Predicts the sign language character based on hand landmarks.
 
-        # Decode the predicted label from labels_dict
-        predicted_character = labels_dict.get(predicted_index, "Unknown")  # Safely get label, default to "Unknown"
+        :param data_aux: List of processed landmarks data.
+        :return: Predicted character if confidence is above threshold, else "Unknown".
+        """
+        tolerance = 0.9 # Minimum confidence threshold to consider prediction
+        data_aux = np.array(data_aux).reshape(1, -1)
+        prediction = self.model.predict(data_aux)
+        predicted_index = np.argmax(prediction)
+        confidence = prediction[0][predicted_index]
 
-        # Draw the bounding box and prediction text on the frame
-        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 0), 4)
-        cv2.putText(
-            frame, predicted_character, (x1, y1 - 10),
-            cv2.FONT_HERSHEY_SIMPLEX, 1.3, (0, 0, 0), 3, cv2.LINE_AA
-        )
+        # Only return the predicted character if confidence is above the tolerance
+        if confidence >= tolerance:
+            return self.labels_dict.get(predicted_index, "Unknown")
+        else:
+            return None  # or return None if you want no label displayed
+        
+    def start_recognition(self):
+        """
+        Starts the real-time sign language recognition loop.
+        """
+        while True:
+            ret, frame = self.cap.read()  # Capture a frame from the webcam
+            if not ret:
+                print("Error: Could not capture image from webcam.")
+                break
 
-    # Display the frame with annotations
-    cv2.imshow('Sign Language Recognition', frame)
-    if cv2.waitKey(1) & 0xFF == ord('q'):
-        break  # Exit loop if 'q' is pressed
+            # Process and display the frame
+            frame = self.process_frame(frame)
+            cv2.imshow('Sign Language Recognition', frame)
 
-# Release resources
-cap.release()
-cv2.destroyAllWindows()
+            if cv2.waitKey(1) & 0xFF == ord('q'):
+                break  # Exit loop if 'q' is pressed
+
+        self.cap.release()
+        cv2.destroyAllWindows()
