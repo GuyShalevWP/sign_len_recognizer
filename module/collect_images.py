@@ -9,7 +9,7 @@ import cv2
 from utils.image_utils import load_example_image, overlay_example_sign
 
 class CollectImages:
-    def __init__(self, label_indx, label_name, example_image_path='media/sign_lan/en/images'):
+    def __init__(self, label_indx, label_name, example_image_path='media/sign_lan/eng/images'):
         """
         Initializes the CollectImages class to capture images for a specified label and loads
         an example image to be displayed in the capture frame.

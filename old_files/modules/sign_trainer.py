@@ -5,7 +5,7 @@ from module.model_trainer import ModelTrainer  # Import ModelTrainer
 from utils.initializers_util import initialize_labels
 
 class SignTrainer:
-    def __init__(self, labels_dir='./dict/labels_eng.pkl'):
+    def __init__(self, labels_dir='./dict/eng/labels_eng.pkl'):
         """
         Initializes the SignTrainer class, handling the setup of directories, loading labels, 
         and preparing paths for model, dataset, and labels dictionary files.

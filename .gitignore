@@ -3,9 +3,9 @@
 __pycache__
 
 # Ignore everything in the "data" folder
-data/*
+# data/*
 old_files/data
 # Unignore the "landmarks" folder within "data"
-!data/landmarks/
+# !data/landmarks/
 
 

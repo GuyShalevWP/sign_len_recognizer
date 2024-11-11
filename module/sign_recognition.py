@@ -6,7 +6,7 @@ import tensorflow as tf
 from utils.initializers_util import initialize_labels  # Assuming this handles label decoding
 
 class SignLanguageRecognizer:
-    def __init__(self, model_path='./model/sign_language_model.keras', labels_path='./dict/labels_eng.pkl', camera_index=0):
+    def __init__(self, model_path='./model/eng/sign_language_model.keras', labels_path='./dict/eng/labels_eng.pkl', camera_index=0):
         """
         Initializes the SignLanguageRecognizer class for real-time hand sign recognition.
         

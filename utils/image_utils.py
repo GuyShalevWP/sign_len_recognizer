@@ -5,7 +5,7 @@ import os
 import shutil
 import cv2
 
-def load_example_image(sign, example_image_path='media/sign_lan/en/images'):
+def load_example_image(sign, example_image_path='media/sign_lan/eng/images'):
     """
     Loads and resizes an example image for the given label.
 

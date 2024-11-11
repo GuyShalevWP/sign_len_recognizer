@@ -6,7 +6,7 @@ import numpy as np
 from utils.initializers_util import initialize_labels
 
 class ModelTrainer:
-    def __init__(self, landmarks_path='./data/landmarks/landmarks_setdata.pkl', labels_dir='./dict/labels_eng.pkl'):
+    def __init__(self, landmarks_path='./data/landmarks/eng/landmarks_setdata.pkl', labels_dir='./dict/eng/labels_eng.pkl'):
         """
         Initializes the ModelTrainer class for training, evaluating, and saving a model on the hand landmarks dataset.
         
@@ -29,7 +29,7 @@ class ModelTrainer:
             self.data, self.labels, test_size=0.2, shuffle=True, stratify=self.labels, random_state=42
         )
 
-    def build_and_train(self, model_save_path='./model/sign_language_model.keras', epochs=20):
+    def build_and_train(self, model_save_path='./model/eng/sign_language_model.keras', epochs=20):
         """
         Builds, trains, evaluates, and saves the model.
 

@@ -4,7 +4,7 @@ Maneges the necessary initializes in the program
 import pickle
 from pathlib import Path
 
-def initialize_labels(labels_dir='./dict/labels_eng.pkl'):
+def initialize_labels(labels_dir='./dict/eng/labels_eng.pkl'):
     """
     Initializes labels by loading them from a pickle file or creating predefined labels if the file does not exist.
 

@@ -5,7 +5,7 @@ import os
 from utils.initializers_util import initialize_labels
 
 class PreprocessImages:
-    def __init__(self, image_dir='./data/images/eng', landmarks_save_path='./data/landmarks/landmarks_setdata.pkl'):
+    def __init__(self, image_dir='./data/images/eng', landmarks_save_path='./data/landmarks/eng/landmarks_setdata.pkl'):
         """
         Initializes the PreprocessImages class with the directory of images and the path to save the landmarks.
 
