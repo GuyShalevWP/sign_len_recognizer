@@ -1,17 +1,17 @@
-# module/collect_images.py
+# module/collect_signs.py
 
 import cv2
 import time
 from pathlib import Path
 
-class CollectImages:
+class CollectSigns:
     def __init__(self, label_indx):
         """
-        Initializes the CollectImages class to capture images for a specified label.
+        Initializes the CollectSigns class to capture images for a specified label.
 
         :param label: The label or category for which images are being captured.
         """
-        self.images_dir = './data/images/eng'  # Base directory for storing images
+        self.images_dir = './data/images'  # Base directory for storing images
         self.label_dir = label_indx  # The specific label folder for storing images
         self.dataset_size = 100  # Number of images to capture for each label
 

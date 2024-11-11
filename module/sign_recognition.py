@@ -3,10 +3,10 @@ import mediapipe as mp
 import numpy as np
 import tensorflow as tf
 
-from utils.initializers_util import initialize_labels  # Assuming this handles label decoding
+from config.config_utils import ConfigManager as cm # Assuming this handles label decoding
 
 class SignLanguageRecognizer:
-    def __init__(self, model_path='./model/eng/sign_language_model.keras', labels_path='./dict/eng/labels_eng.pkl', camera_index=0):
+    def __init__(self, model_path='./model/heb/sign_language_model.keras', labels_dir='./config/heb/labels_heb.json', camera_index=0):
         """
         Initializes the SignLanguageRecognizer class for real-time hand sign recognition.
         
@@ -15,7 +15,16 @@ class SignLanguageRecognizer:
         :param camera_index: Index of the camera to use for capturing video.
         """
         self.model = tf.keras.models.load_model(model_path)
-        self.labels_dict = initialize_labels(labels_path)
+
+        # Adjust `load_config()` to match the return values exactly
+        result = cm(labels_dir).load_config()
+        
+        # If it's a single value (e.g., dictionary)
+        if isinstance(result, dict):
+            self.labels_dict = result
+        elif isinstance(result, tuple):
+            self.labels_dict = result[0]  # Only assign the dictionary
+
         self.cap = cv2.VideoCapture(camera_index)
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)

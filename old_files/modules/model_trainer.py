@@ -2,10 +2,10 @@ import tensorflow as tf
 from sklearn.model_selection import train_test_split
 import numpy as np
 import pickle
-from utils.initializers_util import initialize_labels
+from config.config_utils import initialize_labels
 
 class ModelTrainer:
-    def __init__(self, landmarks_path='./data/landmarks/eng/landmarks_setdata.pkl', labels_dir='./dict/eng/labels_eng.pkl'):
+    def __init__(self, landmarks_path='./data/landmarks/eng/landmarks_setdata.pkl', labels_dir='./config/eng/labels_eng.pkl'):
         """
         Initializes the ModelTrainer class for training, evaluating, and saving a model on the hand landmarks dataset.
         

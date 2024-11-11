@@ -2,12 +2,12 @@ import cv2
 import pickle
 import mediapipe as mp
 import os
-from utils.initializers_util import initialize_labels
+from config.config_utils import initialize_labels
 
-class PreprocessImages:
-    def __init__(self, image_dir='./data/images/eng', landmarks_save_path='./data/landmarks/eng/landmarks_setdata.pkl'):
+class PreprocessSign:
+    def __init__(self, image_dir='./data/images', landmarks_save_path='./data/landmarks/eng/landmarks_setdata.pkl'):
         """
-        Initializes the PreprocessImages class with the directory of images and the path to save the landmarks.
+        Initializes the PreprocessSign class with the directory of images and the path to save the landmarks.
 
         :param image_dir: Directory where the images for each gesture are stored.
         :param landmarks_save_path: Path where the processed landmark data will be saved.

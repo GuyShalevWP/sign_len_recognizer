@@ -1,11 +1,11 @@
 import pickle
-from module.collect_images import CollectImages
-from module.preprocess_images import PreprocessImages  # Import PreprocessImages
+from module.collect_signs import CollectSigns
+from module.preprocess_sign import PreprocessSign  # Import PreprocessSign
 from module.model_trainer import ModelTrainer  # Import ModelTrainer
-from utils.initializers_util import initialize_labels
+from config.config_utils import initialize_labels
 
 class SignTrainer:
-    def __init__(self, labels_dir='./dict/eng/labels_eng.pkl'):
+    def __init__(self, labels_dir='./config/eng/labels_eng.pkl'):
         """
         Initializes the SignTrainer class, handling the setup of directories, loading labels, 
         and preparing paths for model, dataset, and labels dictionary files.
@@ -44,12 +44,12 @@ class SignTrainer:
             self.save_labels()  # Save the updated labels dictionary
             print(f"New label '{label}' assigned to sign '{sign}'.")
 
-        # Step 1: Initialize CollectImages with the label and data directory
-        collector = CollectImages(label_indx=label)
+        # Step 1: Initialize CollectSigns with the label and data directory
+        collector = CollectSigns(label_indx=label)
         collector.capture_images()
 
-        # Step 2: Initialize PreprocessImages to create dataset
-        create_dataset = PreprocessImages()
+        # Step 2: Initialize PreprocessSign to create dataset
+        create_dataset = PreprocessSign()
         create_dataset.extract_landmarks()
         
         print(f"Dataset created and saved for the sign '{sign}'.")

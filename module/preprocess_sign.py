@@ -1,27 +1,25 @@
 """
-Takes images form data folder and converts it to dataset
+Takes images from the data folder and converts them to a dataset
 """
 import os
 import pickle
 import cv2
 import mediapipe as mp
 
-from utils.image_utils import delete_image_dir
-from utils.initializers_util import initialize_labels
+from utils.image_utils import ImageManager
 
-class PreprocessImages:
-    def __init__(self, image_dir='./data/images/eng', landmarks_save_path='./data/landmarks/eng/landmarks_setdata.pkl'):
+class PreprocessSign:
+    def __init__(self, landmarks_save_path: str) -> None:
         """
-        Initializes the PreprocessImages class with the directory of images and the path to save the landmarks.
+        Initializes the PreprocessSign class with the directory of images and the path to save the landmarks.
 
-        :param image_dir: Directory where the images for each gesture are stored.
-        :param landmarks_save_path: Path where the processed landmark data will be saved.
+        :param labels_dir: Path to the JSON file containing label mappings and settings.
         """
-        self.image_dir = image_dir
+        self.image_dir = './data/images'
         self.landmarks_save_path = landmarks_save_path
+        
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
-        self.labels_dict = initialize_labels()
         self.data, self.labels = self.load_existing_dataset()
 
     def load_existing_dataset(self):
@@ -36,7 +34,7 @@ class PreprocessImages:
         else:
             return [], []
 
-    def extract_landmarks(self):
+    def extract_landmarks(self) -> None:
         """
         Processes each image to extract hand landmarks and label data using relative positioning,
         and saves the updated landmarks and labels immediately after processing.
@@ -61,7 +59,6 @@ class PreprocessImages:
                 results = self.hands.process(img_rgb)
 
                 if results.multi_hand_landmarks:
-                    # Process each detected hand in the image
                     for hand_landmarks in results.multi_hand_landmarks:
                         data_aux = []
                         x_ = []
@@ -73,14 +70,13 @@ class PreprocessImages:
                             y_.append(lm.y)
 
                         # Normalize the coordinates and store in data_aux
+                        min_x, min_y = min(x_), min(y_)
                         for lm in hand_landmarks.landmark:
-                            data_aux.append(lm.x - min(x_))
-                            data_aux.append(lm.y - min(y_))
+                            data_aux.append(lm.x - min_x)
+                            data_aux.append(lm.y - min_y)
 
                         self.data.append(data_aux)
                         self.labels.append(label_int)
-                else:
-                    continue
 
         # Save updated landmarks and labels directly within this method
         os.makedirs(os.path.dirname(self.landmarks_save_path), exist_ok=True)
@@ -88,4 +84,6 @@ class PreprocessImages:
             pickle.dump({'data': self.data, 'labels': self.labels}, f)
         print(f"Dataset updated with new data and saved to {self.landmarks_save_path}")
 
-        delete_image_dir(self.image_dir)
+        # Clean up the image directory
+        self.imer = ImageManager() 
+        self.imer.delete_image_dir(self.image_dir)
