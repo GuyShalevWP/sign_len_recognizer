@@ -12,7 +12,7 @@ def add_sign(labels_dir: str) -> None:
     """
     # Load labels and landmarks save path from config
     config = ConfigManager(labels_dir)
-    labels_dict, example_image_path, landmarks_save_path, model_save_path = config.load_config()
+    labels_dict, example_image_path, landmarks_file_path, model_file_path = config.load_config()
     label_input = input("Enter the letter, number, or word to train: ").upper()
     print("Current labels dictionary:", labels_dict)
 
@@ -32,11 +32,11 @@ def add_sign(labels_dir: str) -> None:
     capture_sign_images(label_index=label, label_name=label_input, example_image_path=example_image_path)
 
     # Step 2: Preprocess images to create the dataset
-    create_dataset = PreprocessSign(landmarks_save_path=landmarks_save_path)
+    create_dataset = PreprocessSign(landmarks_file_path=landmarks_file_path)
     create_dataset.extract_landmarks()
     print(f"Dataset created and saved for the sign '{label_input}'.")
 
     # Step 3: Train the model with the new data
-    model_train = ModelTrainer(landmarks_save_path=landmarks_save_path, labels_dict=labels_dict)
-    model_train.build_and_train(model_save_path=model_save_path)
+    model_train = ModelTrainer(landmarks_file_path=landmarks_file_path, labels_dict=labels_dict)
+    model_train.build_and_train(model_file_path=model_file_path)
     print(f"Model has been trained with the updated dataset for the sign '{label_input}'.")

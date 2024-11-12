@@ -3,27 +3,24 @@ import mediapipe as mp
 import numpy as np
 import tensorflow as tf
 
-from config.config_utils import ConfigManager as cm # Assuming this handles label decoding
+from config.config_utils import ConfigManager, Config # Assuming this handles label decoding
 
 class SignLanguageRecognizer:
-    def __init__(self, model_path='./model/heb/sign_language_model.keras', labels_dir='./config/heb/labels_heb.json', camera_index=0):
+    def __init__(self, config_file_path: str,  camera_index=0):
         """
         Initializes the SignLanguageRecognizer class for real-time hand sign recognition.
         
-        :param model_path: Path to the trained model file.
-        :param labels_path: Path to the labels dictionary file.
+        :param config_file_path: Path to the configuration JSON file.
         :param camera_index: Index of the camera to use for capturing video.
         """
-        self.model = tf.keras.models.load_model(model_path)
-
-        # Adjust `load_config()` to match the return values exactly
-        result = cm(labels_dir).load_config()
+        # Load configuration data, which includes model path, labels, and other paths
+        config: Config = ConfigManager(config_file_path).load_config()
         
-        # If it's a single value (e.g., dictionary)
-        if isinstance(result, dict):
-            self.labels_dict = result
-        elif isinstance(result, tuple):
-            self.labels_dict = result[0]  # Only assign the dictionary
+        # Load the model using the path from the configuration file
+        self.model = tf.keras.models.load_model(config.model_file_path)
+        
+        # Use labels directly from the Config object
+        self.labels_dict = config.labels
 
         self.cap = cv2.VideoCapture(camera_index)
         self.mp_hands = mp.solutions.hands

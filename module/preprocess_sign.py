@@ -9,14 +9,14 @@ import mediapipe as mp
 from utils.image_utils import ImageManager
 
 class PreprocessSign:
-    def __init__(self, landmarks_save_path: str) -> None:
+    def __init__(self, landmarks_file_path: str) -> None:
         """
         Initializes the PreprocessSign class with the directory of images and the path to save the landmarks.
 
         :param labels_dir: Path to the JSON file containing label mappings and settings.
         """
         self.image_dir = './data/images'
-        self.landmarks_save_path = landmarks_save_path
+        self.landmarks_file_path = landmarks_file_path
         
         self.mp_hands = mp.solutions.hands
         self.hands = self.mp_hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
@@ -27,8 +27,8 @@ class PreprocessSign:
         Load the existing dataset from the pickle file if it exists.
         Otherwise, return empty lists for data and labels.
         """
-        if os.path.exists(self.landmarks_save_path):
-            with open(self.landmarks_save_path, 'rb') as f:
+        if os.path.exists(self.landmarks_file_path):
+            with open(self.landmarks_file_path, 'rb') as f:
                 dataset = pickle.load(f)
                 return dataset['data'], dataset['labels']
         else:
@@ -79,10 +79,10 @@ class PreprocessSign:
                         self.labels.append(label_int)
 
         # Save updated landmarks and labels directly within this method
-        os.makedirs(os.path.dirname(self.landmarks_save_path), exist_ok=True)
-        with open(self.landmarks_save_path, 'wb') as f:
+        os.makedirs(os.path.dirname(self.landmarks_file_path), exist_ok=True)
+        with open(self.landmarks_file_path, 'wb') as f:
             pickle.dump({'data': self.data, 'labels': self.labels}, f)
-        print(f"Dataset updated with new data and saved to {self.landmarks_save_path}")
+        print(f"Dataset updated with new data and saved to {self.landmarks_file_path}")
 
         # Clean up the image directory
         self.imer = ImageManager() 

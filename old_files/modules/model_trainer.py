@@ -28,11 +28,11 @@ class ModelTrainer:
             self.data, self.labels, test_size=0.2, shuffle=True, stratify=self.labels, random_state=42
         )
 
-    def build_and_train(self, model_save_path='./model/eng/sign_language_model.keras', epochs=20):
+    def build_and_train(self, model_file_path='./model/eng/sign_language_model.keras', epochs=20):
         """
         Builds, trains, evaluates, and saves the model.
 
-        :param model_save_path: Path to save the trained model.
+        :param model_file_path: Path to save the trained model.
         :param epochs: Number of training epochs.
         :return: Training history and evaluation results (loss and accuracy).
         """
@@ -53,7 +53,7 @@ class ModelTrainer:
         print(f'Test Accuracy: {test_accuracy * 100:.2f}%')
 
         # Save model
-        self.model.save(model_save_path)
-        print(f"Model saved to {model_save_path}")
+        self.model.save(model_file_path)
+        print(f"Model saved to {model_file_path}")
 
         return history, (test_loss, test_accuracy)

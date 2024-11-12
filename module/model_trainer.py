@@ -4,18 +4,18 @@ from sklearn.model_selection import train_test_split
 import numpy as np
 
 class ModelTrainer:
-    def __init__(self, landmarks_save_path: str, labels_dict: dict[int, str]) -> None:
+    def __init__(self, landmarks_file_path: str, labels_dict: dict[int, str]) -> None:
         """
         Initializes the ModelTrainer class for training, evaluating, and saving a model on the hand landmarks dataset.
         
-        :param landmarks_save_path: Path to the .pickle file containing preprocessed landmarks and labels.
+        :param landmarks_file_path: Path to the .pickle file containing preprocessed landmarks and labels.
         :param labels_dict: .
         """
         # Load or initialize the label map
         self.label_map = labels_dict
 
         # Load landmarks and labels dataset
-        with open(landmarks_save_path, 'rb') as f:
+        with open(landmarks_file_path, 'rb') as f:
             data_dict = pickle.load(f)
         self.data = np.array(data_dict['data'])
         self.labels = np.array(data_dict['labels'])
@@ -27,11 +27,11 @@ class ModelTrainer:
             self.data, self.labels, test_size=0.2, shuffle=True, stratify=self.labels, random_state=42
         )
 
-    def build_and_train(self, model_save_path: str):
+    def build_and_train(self, model_file_path: str):
         """
         Builds, trains, evaluates, and saves the model.
 
-        :param model_save_path: Path to save the trained model.
+        :param model_file_path: Path to save the trained model.
         :return: Training history and evaluation results (loss and accuracy).
         """
         # Build model
@@ -51,7 +51,7 @@ class ModelTrainer:
         print(f'Test Accuracy: {test_accuracy * 100:.2f}%')
 
         # Save model
-        self.model.save(model_save_path)
-        print(f"Model saved to {model_save_path}")
+        self.model.save(model_file_path)
+        print(f"Model saved to {model_file_path}")
 
         return history, (test_loss, test_accuracy)

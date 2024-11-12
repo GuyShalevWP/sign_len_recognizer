@@ -1,5 +1,13 @@
 import json
 from pathlib import Path
+from dataclasses import dataclass
+
+@dataclass
+class Config:
+    labels: dict[int, str]
+    example_image_path: str
+    landmarks_file_path: str
+    model_file_path: str
 
 class ConfigManager:
     def __init__(self, labels_dir: str) -> None:
@@ -10,25 +18,27 @@ class ConfigManager:
         """
         self.labels_path = Path(labels_dir)
 
-    def load_config(self) -> tuple[dict[int, str], str, str, str]:
+    def load_config(self) -> Config:
         """
         Loads configuration data including labels and paths from a JSON file.
 
-        :return: Tuple containing the sign labels dictionary, example image path, and the path for landmarks_save_path.
+        :return: Config object with: sign_labels, example_image_path, landmarks_file_path, and model_file_path.
         """
         with open(self.labels_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
         # Validate data structure
-        if not isinstance(data, dict) or "sign_labels" not in data or "landmarks_save_path" not in data:
-            raise ValueError("JSON data must contain 'sign_labels' and 'landmarks_save_path' keys.")
+        if not isinstance(data, dict) or "sign_labels" not in data or "landmarks_file_path" not in data:
+            raise ValueError("JSON data must contain 'sign_labels', 'example_image_path', 'landmarks_file_path', and 'model_file_path' keys.")
 
-        # Extract values from JSON
-        landmarks_save_path: str = data["landmarks_save_path"]
-        example_image_path: str = data["example_image_path"]
-        model_save_path: str = data["model_save_path"]
-        labels: dict[int, str] = {int(k): v for k, v in data["sign_labels"].items()}
-        return labels, example_image_path, landmarks_save_path, model_save_path
+        # Return a Config object
+        return Config(
+            labels={int(k): v for k, v in data["sign_labels"].items()},
+            example_image_path=data["example_image_path"],
+            landmarks_file_path=data["landmarks_file_path"],
+            model_file_path=data["model_file_path"]
+        )
+
 
     def save_labels(self, labels_dict: dict[int, str]) -> None:
         """

@@ -1,6 +1,6 @@
 {
-    "landmarks_save_path": "./data/landmarks/eng/landmarks_setdata.pkl",
-    "model_save_path": "./model/eng/sign_language_model.keras",
+    "landmarks_file_path": "./data/landmarks/eng/landmarks_setdata.pkl",
+    "model_file_path": "./model/eng/sign_language_model.keras",
     "example_image_path": "./media/sign_lan/eng/images",
     "sign_labels": {
         "0": "0",
