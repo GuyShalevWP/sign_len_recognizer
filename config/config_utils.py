@@ -4,19 +4,19 @@ from dataclasses import dataclass
 
 @dataclass
 class Config:
-    labels: dict[int, str]
+    sign_dict: dict[int, str]
     example_image_path: str
     landmarks_file_path: str
     model_file_path: str
 
 class ConfigManager:
-    def __init__(self, labels_dir: str) -> None:
+    def __init__(self, config_file_path: str) -> None:
         """
         Initializes the ConfigManager with the path to the JSON configuration file.
 
-        :param labels_dir: Path to the JSON file containing label mappings and settings.
+        :param config_file_path: Path to the JSON file containing label mappings and settings.
         """
-        self.labels_path = Path(labels_dir)
+        self.json_file_path = Path(config_file_path)
 
     def load_config(self) -> Config:
         """
@@ -24,7 +24,7 @@ class ConfigManager:
 
         :return: Config object with: sign_labels, example_image_path, landmarks_file_path, and model_file_path.
         """
-        with open(self.labels_path, 'r', encoding='utf-8') as f:
+        with open(self.json_file_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
         # Validate data structure
@@ -33,30 +33,30 @@ class ConfigManager:
 
         # Return a Config object
         return Config(
-            labels={int(k): v for k, v in data["sign_labels"].items()},
+            sign_dict={int(k): v for k, v in data["sign_labels"].items()},
             example_image_path=data["example_image_path"],
             landmarks_file_path=data["landmarks_file_path"],
             model_file_path=data["model_file_path"]
         )
 
 
-    def save_labels(self, labels_dict: dict[int, str]) -> None:
+    def save_labels(self, sign_dict: dict[int, str]) -> None:
         """
         Updates the sign labels in the JSON configuration file.
 
-        :param labels_dict: The updated dictionary of labels to save.
+        :param sign_dict: The updated dictionary of labels to save.
         """
         # Load existing data from JSON file
-        with open(self.labels_path, 'r', encoding='utf-8') as f:
+        with open(self.json_file_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
         # Update the sign labels
-        data["sign_labels"] = {str(k): v for k, v in labels_dict.items()}
+        data["sign_labels"] = {str(k): v for k, v in sign_dict.items()}
 
         # Save updated data back to the JSON file
         try:
-            with open(self.labels_path, 'w', encoding='utf-8') as f:
+            with open(self.json_file_path, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=4)
-            print(f"Sign labels updated and saved to {self.labels_path}.")
+            print(f"Sign labels updated and saved to {self.json_file_path}.")
         except (UnicodeEncodeError, IOError) as e:
             raise RuntimeError(f"Error saving labels to JSON: {e}")

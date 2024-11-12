@@ -6,7 +6,7 @@ import tensorflow as tf
 from config.config_utils import ConfigManager, Config # Assuming this handles label decoding
 
 class SignLanguageRecognizer:
-    def __init__(self, config_file_path: str,  camera_index=0):
+    def __init__(self, config_file_path: str,  camera_index=0) -> None:
         """
         Initializes the SignLanguageRecognizer class for real-time hand sign recognition.
         
@@ -15,12 +15,12 @@ class SignLanguageRecognizer:
         """
         # Load configuration data, which includes model path, labels, and other paths
         config: Config = ConfigManager(config_file_path).load_config()
-        
+
         # Load the model using the path from the configuration file
         self.model = tf.keras.models.load_model(config.model_file_path)
         
         # Use labels directly from the Config object
-        self.labels_dict = config.labels
+        self.labels_dict = config.sign_dict
 
         self.cap = cv2.VideoCapture(camera_index)
         self.mp_hands = mp.solutions.hands

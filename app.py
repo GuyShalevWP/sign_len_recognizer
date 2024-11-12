@@ -22,7 +22,7 @@ def main():
     # model_train.build_and_train()
 
     # Instantiate and start the sign language recognizer
-    recognizer = SignLanguageRecognizer('./config/eng/labels_heb.json')
+    recognizer = SignLanguageRecognizer('./config/eng/labels_eng.json')
     recognizer.start_recognition()
 
     # Instantiate and start the sign language translator
