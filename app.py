@@ -1,7 +1,7 @@
 # from module.model_trainer import ModelTrainer
 from module.sign_recognition import SignLanguageRecognizer
 # from module.collect_signs import CollectSigns
-# from module.sign_translator import SignTranslator
+from module.sign_translator import start_translation
 import module
 
 def main():
@@ -22,12 +22,12 @@ def main():
     # model_train.build_and_train()
 
     # Instantiate and start the sign language recognizer
-    recognizer = SignLanguageRecognizer('./config/eng/labels_eng.json')
-    recognizer.start_recognition()
+    # recognizer = SignLanguageRecognizer('./config/eng/labels_eng.json')
+    # recognizer.start_recognition()
 
     # Instantiate and start the sign language translator
-    # translator = SignTranslator()
-    # translator.start_translation()
+    start_translation('./config/eng/labels_eng.json')
+
 
 
 if __name__ == "__main__":

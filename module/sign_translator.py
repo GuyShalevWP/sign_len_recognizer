@@ -1,120 +1,170 @@
-import cv2
 import time
 from datetime import datetime
-from module.sign_recognition import SignLanguageRecognizer
+import cv2
+import mediapipe as mp
+import numpy as np
+import tensorflow as tf
+from dataclasses import dataclass, field
+
+from config.config_utils import ConfigManager, Config
 from utils.history_log_utils import log_sign, save_log
 
-class SignTranslator(SignLanguageRecognizer):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        
-        # Record the start time of the app to calculate elapsed time
-        self.start_time = time.time()
-        
-        # Initialize an empty list to store log entries
-        self.log_entries = []
-        
-        # Format the current date for the log file name
-        self.date_str = datetime.now().strftime('%m-%d-%Y')
-        
-        # Path to the log file where history will be saved on exit
-        self.log_file_path = f"history_log_{self.date_str}.txt"
-        
-        # Track the last logged sign to avoid duplicate entries
-        self.last_logged_sign = None
+@dataclass
+class TranslatorConfig:
+    """
+    Configuration data required for the translator, including the trained model, 
+    labels dictionary for decoding predictions, and MediaPipe Hands instance.
+    """
+    model: tf.keras.Model
+    labels_dict: dict[int, str]
+    hands: mp.solutions.hands.Hands
 
-    def process_frame(self, frame):
-        """
-        Processes a single video frame to detect hand landmarks and display 
-        the predicted character as a subtitle only if it changes.
-        """
-        # Convert the frame to RGB for processing with MediaPipe
-        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        
-        # Process the frame to detect hand landmarks
-        results = self.hands.process(frame_rgb)
-        
-        # Initialize an empty subtitle text
-        subtitle_text = ""
+@dataclass
+class TranslatorState:
+    """
+    Tracks the runtime state of the translator, including start time, list of log entries, 
+    and the last logged sign to prevent duplicate entries.
+    """
+    start_time: float = field(default_factory=time.time)
+    log_entries: list[str] = field(default_factory=list)
+    last_logged_sign: str = None
 
-        # Check if any hand landmarks were detected
-        if results.multi_hand_landmarks:
-            for hand_landmarks in results.multi_hand_landmarks:
-                # Prepare lists to store the normalized landmark coordinates
-                data_aux, x_, y_ = [], [], []
+# Initialize the translator with model, labels, and logging setup
+def initialize_translator(config_file_path: str) -> TranslatorConfig:
+    """
+    Initializes and returns the TranslatorConfig with model and settings loaded from 
+    a configuration file.
+    
+    :param config_file_path: Path to the JSON configuration file.
+    :return: Initialized TranslatorConfig object.
+    """
+    config: Config = ConfigManager(config_file_path).load_config()
+    model = tf.keras.models.load_model(config.model_file_path)
+    labels_dict = config.sign_dict
+    hands = mp.solutions.hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
+    
+    return TranslatorConfig(model, labels_dict, hands)
 
-                # Extract and store the x and y coordinates of each landmark
-                for lm in hand_landmarks.landmark:
-                    x_.append(lm.x)
-                    y_.append(lm.y)
+# Process a single frame for sign language recognition
+def process_frame(frame: np.ndarray, config: TranslatorConfig, state: TranslatorState) -> np.ndarray:
+    """
+    Processes a video frame to detect hand landmarks, predicts the sign language 
+    character, and updates log entries if the character changes.
 
-                # Normalize the coordinates relative to the minimum x and y values
-                for lm in hand_landmarks.landmark:
-                    data_aux.append(lm.x - min(x_))
-                    data_aux.append(lm.y - min(y_))
+    :param frame: Current video frame to process.
+    :param config: Configuration data, including model and label dictionary.
+    :param state: Runtime state, including log entries and last recognized sign.
+    :return: Frame with subtitles added for the recognized sign.
+    """
+    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    results = config.hands.process(frame_rgb)
+    subtitle_text = ""
 
-                # Make a prediction for the current hand
-                predicted_character = self.predict(data_aux)
-                
-                # If a character is recognized, update the subtitle text
-                if predicted_character:
-                    subtitle_text = predicted_character
-                    # Log the recognized sign only if it has changed
-                    self.last_logged_sign = log_sign(
-                        sign_text=subtitle_text, 
-                        last_logged_sign=self.last_logged_sign, 
-                        start_time=self.start_time, 
-                        log_entries=self.log_entries
-                    )
+    # Check for detected hand landmarks and process each hand
+    if results.multi_hand_landmarks:
+        for hand_landmarks in results.multi_hand_landmarks:
+            data_aux, x_, y_ = [], [], []
+            for lm in hand_landmarks.landmark:
+                x_.append(lm.x)
+                y_.append(lm.y)
 
-        # Only add the subtitle to the frame if there is a recognized character
-        if subtitle_text:
-            frame = self.add_subtitle(frame, subtitle_text)
-        return frame
+            # Normalize landmark coordinates based on minimum x and y values
+            for lm in hand_landmarks.landmark:
+                data_aux.append(lm.x - min(x_))
+                data_aux.append(lm.y - min(y_))
 
-    def add_subtitle(self, frame, text):
-        """
-        Adds a subtitle with the recognized sign at the bottom center of the frame.
-        """
-        # Get frame dimensions
-        H, W, _ = frame.shape
-        subtitle_height = 50
-        overlay = frame.copy()
+            # Predict the character and log it if it’s different from the last one
+            predicted_character = predict(data_aux, config)
+            if predicted_character:
+                subtitle_text = predicted_character
+                state.last_logged_sign = log_sign(
+                    sign_text=subtitle_text, 
+                    last_logged_sign=state.last_logged_sign, 
+                    start_time=state.start_time, 
+                    log_entries=state.log_entries
+                )
+    # Add subtitle if there is a recognized character
+    if subtitle_text:
+        frame = add_subtitle(frame, subtitle_text)
+    return frame
 
-        # Get the text size to center it horizontally
-        text_size = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)[0]
-        
-        # Calculate the x-coordinate for centering the subtitle background and text
-        text_x = (W - text_size[0]) // 2
-        subtitle_x1 = text_x - 10  # Left edge of the background rectangle
-        subtitle_x2 = text_x + text_size[0] + 10  # Right edge of the background rectangle
-        subtitle_y1 = H - subtitle_height  # Top edge of the background rectangle
-        subtitle_y2 = H  # Bottom edge of the background rectangle
+# Add subtitle to the frame with recognized sign
+def add_subtitle(frame: np.ndarray, text: str) -> np.ndarray:
+    """
+    Adds a subtitle with the recognized sign text at the bottom of the frame.
 
-        # Draw a semi-transparent black rectangle as the subtitle background
-        cv2.rectangle(overlay, (subtitle_x1, subtitle_y1), (subtitle_x2, subtitle_y2), (0, 0, 0), -1)
-        cv2.addWeighted(overlay, 0.5, frame, 0.5, 0, frame)
+    :param frame: Video frame where subtitle will be added.
+    :param text: Text to display as the subtitle.
+    :return: Frame with subtitle overlay.
+    """
+    H, W, _ = frame.shape
+    subtitle_height = 50
+    overlay = frame.copy()
+    text_size = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)[0]
+    text_x = (W - text_size[0]) // 2
+    subtitle_x1 = text_x - 10
+    subtitle_x2 = text_x + text_size[0] + 10
+    subtitle_y1 = H - subtitle_height
+    subtitle_y2 = H
 
-        # Display the text in white, centered on the background rectangle
-        cv2.putText(
-            frame, text, (text_x, H - 15), cv2.FONT_HERSHEY_SIMPLEX,
-            1, (255, 255, 255), 2, cv2.LINE_AA
-        )
-        return frame
+    # Draw a semi-transparent black rectangle for subtitle background
+    cv2.rectangle(overlay, (subtitle_x1, subtitle_y1), (subtitle_x2, subtitle_y2), (0, 0, 0), -1)
+    cv2.addWeighted(overlay, 0.5, frame, 0.5, 0, frame)
+    cv2.putText(frame, text, (text_x, H - 15), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2, cv2.LINE_AA)
+    return frame
 
-    def start_translation(self):
-        """
-        Starts the real-time translation process and saves the log on exit.
-        """
-        try:
-            # Begin the sign recognition process
-            self.start_recognition()  
-        except KeyboardInterrupt:
-            # Handle a keyboard interrupt (e.g., Ctrl+C) gracefully
-            print("\nApplication interrupted by user.")
-        finally:
-            # Ensure the log is saved on exit, regardless of how the app closes
-            save_log(self.log_entries, self.log_file_path, self.date_str)
-            # Release resources and close all windows
-            self.cap.release()
-            cv2.destroyAllWindows()
+# Make a prediction based on normalized landmark data
+def predict(data_aux: list[float], config: TranslatorConfig) -> str | None:
+    """
+    Predicts the sign language character based on hand landmark data.
+
+    :param data_aux: List of normalized hand landmarks.
+    :param config: TranslatorConfig containing the model and labels dictionary.
+    :return: Predicted character if confidence is above threshold, else None.
+    """
+    tolerance = 0.9
+    data_aux = np.array(data_aux).reshape(1, -1)
+    prediction = config.model.predict(data_aux)
+    predicted_index = np.argmax(prediction)
+    confidence = prediction[0][predicted_index]
+
+    if confidence >= tolerance:
+        return config.labels_dict.get(predicted_index, "Unknown")
+    else:
+        return None
+
+# Start the real-time sign translation
+def start_translation(config_file_path: str) -> None:
+    """
+    Begins the sign language translation process, showing real-time predictions on the video feed
+    and logging recognized signs.
+
+    :param config_file_path: Path to configuration file with model and label data.
+    """
+    config = initialize_translator(config_file_path)
+    state = TranslatorState()
+    cap = cv2.VideoCapture(0)
+
+    try:
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                print("Error: Could not capture image from webcam.")
+                break
+
+            # Process frame for sign recognition and display it
+            frame = process_frame(frame, config, state)
+            cv2.imshow('Sign Language Recognition', frame)
+
+            # Exit loop if 'q' is pressed
+            if cv2.waitKey(1) & 0xFF == ord('q'):
+                break
+    except KeyboardInterrupt:
+        # Handle interrupt to ensure log is saved
+        print("\nApplication interrupted by user.")
+    finally:
+        # Save log to file on exit and release resources
+        """TODO: fix log_file_path"""
+        save_log(state.log_entries, config.log_file_path)
+        cap.release()
+        cv2.destroyAllWindows()

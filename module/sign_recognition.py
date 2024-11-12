@@ -3,7 +3,7 @@ import mediapipe as mp
 import numpy as np
 import tensorflow as tf
 
-from config.config_utils import ConfigManager, Config # Assuming this handles label decoding
+from config.config_utils import ConfigManager, Config
 
 class SignLanguageRecognizer:
     def __init__(self, config_file_path: str,  camera_index=0) -> None:
@@ -13,14 +13,10 @@ class SignLanguageRecognizer:
         :param config_file_path: Path to the configuration JSON file.
         :param camera_index: Index of the camera to use for capturing video.
         """
-        # Load configuration data, which includes model path, labels, and other paths
-        config: Config = ConfigManager(config_file_path).load_config()
-
-        # Load the model using the path from the configuration file
-        self.model = tf.keras.models.load_model(config.model_file_path)
         
-        # Use labels directly from the Config object
-        self.labels_dict = config.sign_dict
+        config: Config = ConfigManager(config_file_path).load_config()# Load configuration data
+        self.model = tf.keras.models.load_model(config.model_file_path) # Load the model using the path from the configuration file
+        self.labels_dict = config.sign_dict # Use labels directly from the Config object
 
         self.cap = cv2.VideoCapture(camera_index)
         self.mp_hands = mp.solutions.hands
