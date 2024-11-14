@@ -26,20 +26,18 @@ def log_sign(sign_text: str, last_logged_sign: str, start_time: float, log_entri
     return sign_text
 
 
-def save_log(log_entries: list[str], log_file_path: str) -> None:
+def save_log(log_entries: list[str]) -> None:
     """
     Saves the log entries to a file when the app is closed.
     
     :param log_entries: List of log entries to write to the file.
-    :param log_file_path: The path to the log file.
     """
-    date_str = datetime.now().strftime('%m_%d_%Y')
-    date_str = datetime.now().strftime('%m%d%Y')
-    time_str = datetime.now().strftime('%H%M')
-    log_file_path = f"./data/log/history_log/log_{date_str}_{time_str}.txt"
+    date_str_file = datetime.now().strftime('%m%d%Y_%H%M')
+    date_str_title = datetime.now().strftime('%m_%d_%Y')
+    log_file_path = f"./data/log/history_log/log_{date_str_file}.txt"
 
     with open(log_file_path, 'w') as file:
-        file.write(f"History Log - {date_str}\n")
+        file.write(f"History Log - {date_str_title}\n")
         for entry in log_entries:
             file.write(entry + '\n')
     print(f"Log saved to {log_file_path}")

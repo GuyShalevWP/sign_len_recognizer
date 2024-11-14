@@ -1,5 +1,4 @@
 import time
-from datetime import datetime
 import cv2
 import mediapipe as mp
 import numpy as np
@@ -164,7 +163,6 @@ def start_translation(config_file_path: str) -> None:
         print("\nApplication interrupted by user.")
     finally:
         # Save log to file on exit and release resources
-        """TODO: fix log_file_path"""
-        save_log(state.log_entries, config.log_file_path)
+        save_log(state.log_entries)
         cap.release()
         cv2.destroyAllWindows()
