@@ -26,7 +26,7 @@ def capture_sign_video(label_index: int) -> None:
         print("Error: Could not open webcam.")
         return
 
-    print("Press Space to start recording with a countdown.")
+    print("Collecting video for the dynamic sign...")
 
     # Initial preview loop before recording
     window_name = "Recording"  # Use the same window name throughout
@@ -41,6 +41,7 @@ def capture_sign_video(label_index: int) -> None:
 
         # Wait for space key press to start countdown
         if cv2.waitKey(1) & 0xFF == ord(' '):
+
             # Countdown loop
             for i in range(3, 0, -1):
                 start_time = time.time()

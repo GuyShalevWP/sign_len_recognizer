@@ -39,10 +39,10 @@ def initialize_translator(config_file_path: str) -> TranslatorConfig:
     """
     config: Config = ConfigManager(config_file_path).load_config()
     model = tf.keras.models.load_model(config.model_file_path)
-    labels_dict = config.sign_dict
+    preprocessed_labels = {k: v["val"] for k, v in config.sign_dict.items()}
     hands = mp.solutions.hands.Hands(static_image_mode=True, min_detection_confidence=0.3)
     
-    return TranslatorConfig(model, labels_dict, hands)
+    return TranslatorConfig(model, preprocessed_labels, hands)
 
 # Process a single frame for sign language recognition
 def process_frame(frame: np.ndarray, config: TranslatorConfig, state: TranslatorState) -> np.ndarray:
@@ -118,19 +118,17 @@ def predict(data_aux: list[float], config: TranslatorConfig) -> str | None:
     Predicts the sign language character based on hand landmark data.
 
     :param data_aux: List of normalized hand landmarks.
-    :param config: TranslatorConfig containing the model and labels dictionary.
+    :param config: TranslatorConfig containing the model and preprocessed labels dictionary.
     :return: Predicted character if confidence is above threshold, else None.
     """
     tolerance = 0.9
-    data_aux = np.array(data_aux).reshape(1, -1)
-    prediction = config.model.predict(data_aux)
+    data_aux = np.array(data_aux).reshape(1, -1)  # Minimize reshape overhead
+    prediction = config.model.predict(data_aux, verbose=0)  # Disable verbose for speed
     predicted_index = np.argmax(prediction)
     confidence = prediction[0][predicted_index]
 
-    if confidence >= tolerance:
-        return config.labels_dict.get(predicted_index, "Unknown")
-    else:
-        return None
+    # Direct access to preprocessed labels
+    return config.labels_dict.get(predicted_index, "") if confidence >= tolerance else None
 
 # Start the real-time sign translation
 def start_translation(config_file_path: str) -> None:

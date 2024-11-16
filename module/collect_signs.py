@@ -32,6 +32,8 @@ def capture_sign_images(label_index: int, label_name: str, example_image_path: s
         print("Error: Could not open webcam.")
         return
 
+    print("Collecting images for the static sign...")
+
     while True:
         ret, frame = cap.read()  # Capture a frame from the webcam
         if not ret:

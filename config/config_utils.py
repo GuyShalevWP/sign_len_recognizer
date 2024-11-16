@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 @dataclass
 class Config:
-    sign_dict: dict[int, dict[str, str]]  # Updated to store val and type as a dictionary for each label
+    sign_dict: dict[int, dict[str, object]]  # Updated to store val and type as a dictionary for each label
     example_image_path: str
     landmarks_file_path: str
     model_file_path: str
@@ -34,7 +34,12 @@ class ConfigManager:
 
         # Parse the sign_labels into a dictionary of integers to dictionaries
         sign_dict = {
-            int(k): {"val": v["val"], "type": v["type"]}
+            int(k): {
+                "val": v["val"], 
+                "type": v["type"], 
+                "requires_expression":v.get("requires_expression", False),
+                "requires_bposition":v.get("requires_bposition", False)
+            }
             for k, v in data["sign_labels"].items()
         }
 
@@ -58,7 +63,12 @@ class ConfigManager:
 
         # Update the sign labels with proper key conversion
         data["sign_labels"] = {
-            str(k): {"val": v["val"], "type": v["type"]}
+            str(k): {
+                "val": v["val"], 
+                "type": v["type"], 
+                "requires_expression":v["requires_expression"],
+                "requires_bposition":v["requires_bposition"]
+            }
             for k, v in sign_dict.items()
         }
 
