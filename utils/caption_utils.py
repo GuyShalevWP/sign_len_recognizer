@@ -6,10 +6,10 @@ import cv2
 from pathlib import Path
 import numpy as np
 
-class ImageManager:
+class CaptionManager:
     def __init__(self) -> None:
         """
-        Initializes the ImageManager with a path to the example images directory.
+        Initializes the CaptionManager with a path to the example images directory.
         """
         pass
 
@@ -54,18 +54,18 @@ class ImageManager:
         if x + overlay_width <= frame.shape[1] and y >= 0:
             frame[y:y+overlay_height, x:x+overlay_width] = example_image
 
-    def delete_image_dir(self, image_dir: str) -> None:
+    def delete_media_dir(self, media_dir: str) -> None:
         """
         Deletes all subdirectories and their contents within the specified image directory,
         leaving the main directory intact.
 
-        :param image_dir: The path to the main directory containing the subdirectories to delete.
+        :param media_dir: The path to the main directory containing the subdirectories to delete.
         """
-        image_dir_path = Path(image_dir)
+        image_dir_path = Path(media_dir)
 
         # Check if the directory exists
         if not image_dir_path.exists():
-            print(f"Directory '{image_dir}' does not exist.")
+            print(f"Directory '{media_dir}' does not exist.")
             return
 
         # Loop through each subdirectory in the specified image directory

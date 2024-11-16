@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 @dataclass
 class Config:
-    sign_dict: dict[int, str]
+    sign_dict: dict[int, dict[str, str]]  # Updated to store val and type as a dictionary for each label
     example_image_path: str
     landmarks_file_path: str
     model_file_path: str
@@ -28,19 +28,25 @@ class ConfigManager:
             data = json.load(f)
 
         # Validate data structure
-        if not isinstance(data, dict) or "sign_labels" not in data or "landmarks_file_path" not in data:
-            raise ValueError("JSON data must contain 'sign_labels', 'example_image_path', 'landmarks_file_path', and 'model_file_path' keys.")
+        required_keys = {"sign_labels", "example_image_path", "landmarks_file_path", "model_file_path"}
+        if not all(key in data for key in required_keys):
+            raise ValueError(f"JSON data must contain the keys: {required_keys}.")
+
+        # Parse the sign_labels into a dictionary of integers to dictionaries
+        sign_dict = {
+            int(k): {"val": v["val"], "type": v["type"]}
+            for k, v in data["sign_labels"].items()
+        }
 
         # Return a Config object
         return Config(
-            sign_dict={int(k): v for k, v in data["sign_labels"].items()},
+            sign_dict=sign_dict,
             example_image_path=data["example_image_path"],
             landmarks_file_path=data["landmarks_file_path"],
             model_file_path=data["model_file_path"]
         )
 
-
-    def save_labels(self, sign_dict: dict[int, str]) -> None:
+    def save_labels(self, sign_dict: dict[int, dict[str, str]]) -> None:
         """
         Updates the sign labels in the JSON configuration file.
 
@@ -50,8 +56,11 @@ class ConfigManager:
         with open(self.json_file_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
-        # Update the sign labels
-        data["sign_labels"] = {str(k): v for k, v in sign_dict.items()}
+        # Update the sign labels with proper key conversion
+        data["sign_labels"] = {
+            str(k): {"val": v["val"], "type": v["type"]}
+            for k, v in sign_dict.items()
+        }
 
         # Save updated data back to the JSON file
         try:

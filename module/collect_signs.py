@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 import cv2
 
-from utils.image_utils import ImageManager
+from utils.caption_utils import CaptionManager
 
 def capture_sign_images(label_index: int, label_name: str, example_image_path: str) -> None:
     """
@@ -17,9 +17,9 @@ def capture_sign_images(label_index: int, label_name: str, example_image_path: s
     :param label_name: The name of the label to load the example image.
     :param example_image_path: Path to the folder containing example images.
     """
-    imer = ImageManager()
+    imer = CaptionManager()
     dataset_size = 100
-    images_dir = Path('./data/images')
+    images_dir = Path('./data/media')
     output_dir = images_dir / str(label_index)
     output_dir.mkdir(parents=True, exist_ok=True)
 
