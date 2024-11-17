@@ -1,4 +1,3 @@
-
 # SignUtils: A Utility Class for Sign Language Feature Extraction
 
 ## Overview
@@ -10,15 +9,16 @@ This document outlines the functionality of each method, along with the underlyi
 ---
 
 ## Table of Contents
+
 1. [Features](#features)
 2. [Method Details](#method-details)
-   - [calculate_movement](#calculate_movement)
-   - [calculate_velocity](#calculate_velocity)
-   - [calculate_finger_angles](#calculate_finger_angles)
-   - [calculate_facial_expression](#calculate_facial_expression)
-   - [temporal_smoothing](#temporal_smoothing)
-   - [aggregate_features](#aggregate_features)
-   - [normalize_landmarks](#normalize_landmarks)
+    - [calculate_movement](#calculate_movement)
+    - [calculate_velocity](#calculate_velocity)
+    - [calculate_finger_angles](#calculate_finger_angles)
+    - [calculate_facial_expression](#calculate_facial_expression)
+    - [temporal_smoothing](#temporal_smoothing)
+    - [aggregate_features](#aggregate_features)
+    - [normalize_landmarks](#normalize_landmarks)
 3. [Usage](#usage)
 4. [Mathematical Equations](#mathematical-equations)
 
@@ -26,12 +26,12 @@ This document outlines the functionality of each method, along with the underlyi
 
 ## Features
 
-- **Movement**: Measure displacement of landmarks between consecutive frames.
-- **Velocity**: Compute the rate of change of displacement over time.
-- **Finger Angles**: Calculate angles between joints to determine finger postures.
-- **Facial Expression Analysis**: Extract key features such as mouth openness, eyebrow angles, and lip curvature.
-- **Smoothing**: Apply temporal smoothing to reduce noise in time-series data.
-- **Normalization**: Normalize landmark data for consistent analysis.
+-   **Movement**: Measure displacement of landmarks between consecutive frames.
+-   **Velocity**: Compute the rate of change of displacement over time.
+-   **Finger Angles**: Calculate angles between joints to determine finger postures.
+-   **Facial Expression Analysis**: Extract key features such as mouth openness, eyebrow angles, and lip curvature.
+-   **Smoothing**: Apply temporal smoothing to reduce noise in time-series data.
+-   **Normalization**: Normalize landmark data for consistent analysis.
 
 ---
 
@@ -42,9 +42,10 @@ This document outlines the functionality of each method, along with the underlyi
 **Description**: Calculates the displacement of each landmark between two frames.
 
 **Mathematical Equation**:
-\[
-dx = x_{\text{current}} - x_{\text{previous}}, \quad dy = y_{\text{current}} - y_{\text{previous}}, \quad dz = z_{\text{current}} - z_{\text{previous}}
-\]
+
+$$
+dx = x*{\text{current}} - x*{\text{previous}}, \quad dy = y*{\text{current}} - y*{\text{previous}}, \quad dz = z*{\text{current}} - z*{\text{previous}}
+$$
 
 ---
 
@@ -53,9 +54,10 @@ dx = x_{\text{current}} - x_{\text{previous}}, \quad dy = y_{\text{current}} - y
 **Description**: Computes the velocity of each landmark between two frames over a given time interval.
 
 **Mathematical Equation**:
-\[
+
+$$
 v_x = \frac{dx}{dt}, \quad v_y = \frac{dy}{dt}, \quad v_z = \frac{dz}{dt}
-\]
+$$
 
 ---
 
@@ -64,29 +66,33 @@ v_x = \frac{dx}{dt}, \quad v_y = \frac{dy}{dt}, \quad v_z = \frac{dz}{dt}
 **Description**: Calculates the angles between finger joints for a single hand using the cosine rule.
 
 **Mathematical Equation**:
-\[
-\cos(\theta) = \frac{\mathbf{v}_1 \cdot \mathbf{v}_2}{\|\mathbf{v}_1\| \|\mathbf{v}_2\|}, \quad \text{where } \mathbf{v}_1 = \mathbf{p}_2 - \mathbf{p}_1, \quad \mathbf{v}_2 = \mathbf{p}_3 - \mathbf{p}_2
-\]
+
+$$
+\cos(\theta) = \frac{\mathbf{v}\_1 \cdot \mathbf{v}\_2}{\|\mathbf{v}\_1\| \|\mathbf{v}\_2\|}, \quad \text{where } \mathbf{v}\_1 = \mathbf{p}\_2 - \mathbf{p}\_1, \quad \mathbf{v}\_2 = \mathbf{p}\_3 - \mathbf{p}\_2
+$$
 
 ---
 
 ### 4. `calculate_facial_expression`
 
 **Description**:
-- **Mouth Openness**: Distance between the upper lip and lower lip.
-\[
-\text{Mouth Openness} = \sqrt{(x_{\text{upper}} - x_{\text{lower}})^2 + (y_{\text{upper}} - y_{\text{lower}})^2 + (z_{\text{upper}} - z_{\text{lower}})^2}
-\]
 
-- **Lip Curvature**: Relative vertical position of lip corners to the lip center.
-\[
-\text{Lip Curvature} = \frac{y_{\text{left lip}} + y_{\text{right lip}}}{2} - y_{\text{lip center}}
-\]
+-   **Mouth Openness**: Distance between the upper lip and lower lip.
 
-- **Eyebrow Angles**: Relative angular position of the eyebrow inner and outer points to the top of the eye.
-\[
-\theta = \arctan\left(\frac{y_{\text{inner}} - y_{\text{eye top}}}{x_{\text{inner}} - x_{\text{eye top}}}\right) - \arctan\left(\frac{y_{\text{outer}} - y_{\text{eye top}}}{x_{\text{outer}} - x_{\text{eye top}}}\right)
-\]
+    $$
+    \text{Mouth Openness} = \sqrt{(x*{\text{upper}} - x*{\text{lower}})^2 + (y*{\text{upper}} - y*{\text{lower}})^2 + (z*{\text{upper}} - z*{\text{lower}})^2}
+    $$
+
+-   **Lip Curvature**: Relative vertical position of lip corners to the lip center.
+
+    $$
+    \text{Lip Curvature} = \frac{y*{\text{left lip}} + y*{\text{right lip}}}{2} - y\_{\text{lip center}}
+    $$
+
+-   **Eyebrow Angles**: Relative angular position of the eyebrow inner and outer points to the top of the eye.
+    $$
+    \theta = \arctan\left(\frac{y*{\text{inner}} - y*{\text{eye top}}}{x*{\text{inner}} - x*{\text{eye top}}}\right) - \arctan\left(\frac{y*{\text{outer}} - y*{\text{eye top}}}{x*{\text{outer}} - x*{\text{eye top}}}\right)
+    $$
 
 ---
 
@@ -95,9 +101,11 @@ v_x = \frac{dx}{dt}, \quad v_y = \frac{dy}{dt}, \quad v_z = \frac{dz}{dt}
 **Description**: Applies a moving average filter to reduce noise.
 
 **Mathematical Equation**:
-\[
-\text{Smoothed Data}[i] = \frac{\sum_{j=i}^{i+n-1} \text{Data}[j]}{n}
-\]
+
+$$
+\text{Smoothed Data}[i] = \frac{\sum\_{j=i}^{i+n-1} \text{Data}[j]}{n}
+$$
+
 where \(n\) is the window size.
 
 ---
@@ -107,14 +115,15 @@ where \(n\) is the window size.
 **Description**: Aggregates temporal features into statistical summaries.
 
 **Example**:
-- **Mean**:
-\[
-\mu = \frac{\sum x_i}{N}
-\]
-- **Standard Deviation**:
-\[
-\sigma = \sqrt{\frac{\sum (x_i - \mu)^2}{N}}
-\]
+
+-   **Mean**:
+    $$
+    \mu = \frac{\sum x_i}{N}
+    $$
+-   **Standard Deviation**:
+    $$
+    \sigma = \sqrt{\frac{\sum (x_i - \mu)^2}{N}}
+    $$
 
 ---
 
@@ -122,28 +131,29 @@ where \(n\) is the window size.
 
 **Description**: Normalizes landmark coordinates either relative to a bounding box or a global reference point.
 
-- **Bounding Box**:
-\[
-x' = \frac{x - x_{\text{min}}}{x_{\text{max}} - x_{\text{min}}}, \quad y' = \frac{y - y_{\text{min}}}{y_{\text{max}} - y_{\text{min}}}, \quad z' = \frac{z - z_{\text{min}}}{z_{\text{max}} - z_{\text{min}}}
-\]
+-   **Bounding Box**:
 
-- **Global**:
-\[
-x' = x - x_{\text{reference}}, \quad y' = y - y_{\text{reference}}, \quad z' = z - z_{\text{reference}}
-\]
+    $$
+    x' = \frac{x - x*{\text{min}}}{x*{\text{max}} - x*{\text{min}}}, \quad y' = \frac{y - y*{\text{min}}}{y*{\text{max}} - y*{\text{min}}}, \quad z' = \frac{z - z*{\text{min}}}{z*{\text{max}} - z\_{\text{min}}}
+    $$
+
+-   **Global**:
+    $$
+    x' = x - x*{\text{reference}}, \quad y' = y - y*{\text{reference}}, \quad z' = z - z\_{\text{reference}}
+    $$
 
 ---
 
 ## Usage
 
 1. Import the utility:
-   ```python
-   from utils.sign_utils import SignUtils
-   ```
+    ```python
+    from utils.sign_utils import SignUtils
+    ```
 2. Example for calculating movement:
-   ```python
-   movements = SignUtils.calculate_movement(current_landmarks, previous_landmarks)
-   ```
+    ```python
+    movements = SignUtils.calculate_movement(current_landmarks, previous_landmarks)
+    ```
 
 ---
 
