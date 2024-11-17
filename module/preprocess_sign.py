@@ -7,6 +7,7 @@ import cv2
 import mediapipe as mp
 
 from utils.caption_utils import CaptionManager
+from utils.sign_utils import SignUtils
 
 
 class PreprocessSign:
@@ -167,35 +168,31 @@ class PreprocessSign:
                 if i not in {17, 18, 19, 20, 21, 22}:  # Exclude hand-related pose points
                     data_aux.extend([lm.x, lm.y, lm.z])
 
+    def _calculate_movement(self, hand_landmarks, prev_landmarks, data_aux: list[float]) -> None:
+        """
+        Adds movement data (displacements) to data_aux using SignUtils.
+        """
+        if prev_landmarks:
+            movements = SignUtils.calculate_movement(hand_landmarks.landmark, prev_landmarks)
+            data_aux.extend(movements)
+
     def _calculate_hand_body_position(self, hand_landmarks, pose_results, data_aux: list[float]) -> None:
         """
-        Calculates the position of the hands relative to the body landmarks.
+        Adds relative hand positions to data_aux using SignUtils.
         """
-        if pose_results.pose_landmarks:
-            for hand_point in hand_landmarks.landmark:
-                hand_x, hand_y, hand_z = hand_point.x, hand_point.y, hand_point.z
-                body_points = [pose_results.pose_landmarks.landmark[i] for i in range(33)]
-                body_center_x = sum(point.x for point in body_points) / len(body_points)
-                body_center_y = sum(point.y for point in body_points) / len(body_points)
-                body_center_z = sum(point.z for point in body_points) / len(body_points)
-
-                # Add relative hand position to data_aux
-                data_aux.extend([hand_x - body_center_x, hand_y - body_center_y, hand_z - body_center_z])
+        if pose_results and pose_results.pose_landmarks:
+            body_points = [pose_results.pose_landmarks.landmark[i] for i in range(33)]
+            relative_positions = SignUtils.calculate_relative_position(hand_landmarks.landmark, body_points)
+            data_aux.extend(relative_positions)
 
     def _calculate_hand_face_position(self, hand_landmarks, face_results, data_aux: list[float]) -> None:
         """
-        Calculates the position of the hands relative to the face landmarks.
+        Adds relative hand-to-face positions to data_aux using SignUtils.
         """
         if face_results and face_results.multi_face_landmarks:
-            for hand_point in hand_landmarks.landmark:
-                hand_x, hand_y, hand_z = hand_point.x, hand_point.y, hand_point.z
-                face_points = face_results.multi_face_landmarks[0].landmark
-                face_center_x = sum(point.x for point in face_points) / len(face_points)
-                face_center_y = sum(point.y for point in face_points) / len(face_points)
-                face_center_z = sum(point.z for point in face_points) / len(face_points)
-
-                # Add relative hand position to data_aux
-                data_aux.extend([hand_x - face_center_x, hand_y - face_center_y, hand_z - face_center_z])
+            face_points = face_results.multi_face_landmarks[0].landmark
+            relative_positions = SignUtils.calculate_relative_position(hand_landmarks.landmark, face_points)
+            data_aux.extend(relative_positions)
 
     def _save_and_cleanup(self) -> None:
         """
