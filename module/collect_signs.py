@@ -8,7 +8,7 @@ import cv2
 
 from utils.caption_utils import CaptionManager
 
-def capture_sign_images(label_index: int, label_name: str, example_image_path: str) -> None:
+def capture_sign_images(label_index: int, label_name: str, example_image_path: str) -> bool | None:
     """
     Captures images from the webcam for a specific label, overlays an example image in the frame,
     and saves captured images with timestamps in the specified directory.
@@ -85,3 +85,4 @@ def capture_sign_images(label_index: int, label_name: str, example_image_path: s
     # Release resources and close windows
     cap.release()
     cv2.destroyAllWindows()
+    return True

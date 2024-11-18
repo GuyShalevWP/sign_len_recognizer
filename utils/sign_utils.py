@@ -7,43 +7,121 @@ class SignUtils:
     facial expressions, and relative positions in sign language data.
     """
 
+    # @staticmethod
+    # def calculate_movement(current_landmarks: list[object], previous_landmarks: list[object]) -> list[float]:
+    #     """
+    #     Calculates the movement (displacement) of landmarks between two frames.
+
+    #     :param current_landmarks: List of current frame landmarks.
+    #     :param previous_landmarks: List of previous frame landmarks.
+    #     :return: List of displacement values (dx, dy, dz) for each landmark.
+    #     """
+    #     movements = []
+    #     for curr, prev in zip(current_landmarks, previous_landmarks):
+    #         dx = curr.x - prev.x
+    #         dy = curr.y - prev.y
+    #         dz = curr.z - prev.z
+    #         movements.extend([dx, dy, dz])
+    #     return movements
     @staticmethod
-    def calculate_movement(current_landmarks: list[object], previous_landmarks: list[object]) -> list[float]:
+    def calculate_movement(current_landmarks: np.ndarray, previous_landmarks: np.ndarray) -> list[float]:
         """
         Calculates the movement (displacement) of landmarks between two frames.
 
-        :param current_landmarks: List of current frame landmarks.
-        :param previous_landmarks: List of previous frame landmarks.
+        :param current_landmarks: NumPy array of current frame landmarks (n_landmarks, 3).
+        :param previous_landmarks: NumPy array of previous frame landmarks (n_landmarks, 3).
         :return: List of displacement values (dx, dy, dz) for each landmark.
         """
-        movements = []
-        for curr, prev in zip(current_landmarks, previous_landmarks):
-            dx = curr.x - prev.x
-            dy = curr.y - prev.y
-            dz = curr.z - prev.z
-            movements.extend([dx, dy, dz])
-        return movements
+        # Ensure both inputs are NumPy arrays
+        current_landmarks = np.array(current_landmarks)
+        previous_landmarks = np.array(previous_landmarks)
+
+        # Handle mismatched shapes by padding or truncating to the smaller size
+        min_landmarks = min(current_landmarks.shape[0], previous_landmarks.shape[0])
+        current_landmarks = current_landmarks[:min_landmarks]
+        previous_landmarks = previous_landmarks[:min_landmarks]
+
+        # Calculate displacement (dx, dy, dz) for each landmark
+        movements = current_landmarks - previous_landmarks  # Element-wise subtraction
+        return movements.flatten().tolist()  # Flatten and return as a list
 
     @staticmethod
-    def calculate_velocity(current_landmarks: list[object], previous_landmarks: list[object], dt: float) -> list[float]:
+    def calculate_relative_position(
+        landmarks: list[object], reference_points: list[object]
+    ) -> list[float]:
+        """
+        Calculates the relative positions of a set of landmarks with respect to reference points.
+
+        :param landmarks: List of landmarks to calculate positions for.
+        :param reference_points: List of reference points (e.g., body or face landmarks).
+        :return: List of relative positions (dx, dy, dz) for each landmark.
+        """
+        if not landmarks or not reference_points:
+            return []
+
+        # Calculate the reference point center
+        center_x = sum(point.x for point in reference_points) / len(reference_points)
+        center_y = sum(point.y for point in reference_points) / len(reference_points)
+        center_z = sum(point.z for point in reference_points) / len(reference_points)
+
+        # Calculate relative positions
+        relative_positions = []
+        for lm in landmarks:
+            relative_positions.extend([
+                lm.x - center_x,
+                lm.y - center_y,
+                lm.z - center_z
+            ])
+
+        return relative_positions
+
+    # @staticmethod
+    # def calculate_velocity(current_landmarks: list[object], previous_landmarks: list[object], dt: float) -> list[float]:
+    #     """
+    #     Calculates the velocity of landmarks between two frames.
+
+    #     :param current_landmarks: List of current frame landmarks.
+    #     :param previous_landmarks: List of previous frame landmarks.
+    #     :param dt: Time difference between the frames.
+    #     :return: List of velocity values (vx, vy, vz) for each landmark.
+    #     """
+    #     if dt == 0:
+    #         return [0.0] * (len(current_landmarks) * 3)  # No movement if time difference is zero
+
+    #     velocities = []
+    #     for curr, prev in zip(current_landmarks, previous_landmarks):
+    #         vx = (curr.x - prev.x) / dt
+    #         vy = (curr.y - prev.y) / dt
+    #         vz = (curr.z - prev.z) / dt
+    #         velocities.extend([vx, vy, vz])
+    #     return velocities
+
+    @staticmethod
+    def calculate_velocity(current_landmarks: np.ndarray, previous_landmarks: np.ndarray, dt: float) -> list[float]:
         """
         Calculates the velocity of landmarks between two frames.
 
-        :param current_landmarks: List of current frame landmarks.
-        :param previous_landmarks: List of previous frame landmarks.
+        :param current_landmarks: NumPy array of current frame landmarks (n_landmarks, 3).
+        :param previous_landmarks: NumPy array of previous frame landmarks (n_landmarks, 3).
         :param dt: Time difference between the frames.
         :return: List of velocity values (vx, vy, vz) for each landmark.
         """
         if dt == 0:
-            return [0.0] * (len(current_landmarks) * 3)  # No movement if time difference is zero
+            return [0.0] * (len(current_landmarks.flatten()))  # No movement if time difference is zero
 
-        velocities = []
-        for curr, prev in zip(current_landmarks, previous_landmarks):
-            vx = (curr.x - prev.x) / dt
-            vy = (curr.y - prev.y) / dt
-            vz = (curr.z - prev.z) / dt
-            velocities.extend([vx, vy, vz])
-        return velocities
+        # Ensure both inputs are NumPy arrays
+        current_landmarks = np.array(current_landmarks)
+        previous_landmarks = np.array(previous_landmarks)
+
+        # Align shapes by truncating to the smaller size
+        min_landmarks = min(current_landmarks.shape[0], previous_landmarks.shape[0])
+        current_landmarks = current_landmarks[:min_landmarks]
+        previous_landmarks = previous_landmarks[:min_landmarks]
+
+        # Calculate velocity (vx, vy, vz) for each landmark
+        velocities = (current_landmarks - previous_landmarks) / dt  # Element-wise division
+        return velocities.flatten().tolist()  # Flatten and return as a list
+
 
     @staticmethod
     def calculate_finger_angles(hand_landmarks: list[object]) -> list[float]:

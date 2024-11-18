@@ -138,6 +138,7 @@ def preprocess(config: Config, label: int, label_input: str, sign_type: str, req
         if not image_captured: 
             print(f"Failed to capture video for sign '{label_input}'. Aborting preprocessing.")
             return
+        
         preprocessor.extract_st_landmarks()
 
     elif sign_type == "dyn":

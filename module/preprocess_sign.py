@@ -2,12 +2,12 @@
 Takes media (images/videos) from the data folder and converts them to a dataset.
 """
 import os
-import pickle
+import h5py
 import cv2
 import mediapipe as mp
+import numpy as np
 
 from utils.caption_utils import CaptionManager
-from utils.sign_utils import SignUtils
 
 
 class PreprocessSign:
@@ -19,7 +19,8 @@ class PreprocessSign:
         """
         self.media_dir: str = './data/media'
         self.landmarks_file_path: str = landmarks_file_path
-        
+        self.imer = CaptionManager()
+
         # Initialize MediaPipe solutions
         self.mp_hands = mp.solutions.hands
         self.mp_face_mesh = mp.solutions.face_mesh
@@ -30,34 +31,49 @@ class PreprocessSign:
         self.face_mesh = self.mp_face_mesh.FaceMesh(static_image_mode=False, max_num_faces=1, min_detection_confidence=0.5)
         self.pose = self.mp_pose.Pose(static_image_mode=False, min_detection_confidence=0.5)
 
-        self.data: list[list[float]] = []
-        self.labels: list[int] = []
-        self.data, self.labels = self.load_existing_dataset()
+        self._initialize_dataset()
 
-    def load_existing_dataset(self) -> tuple[list[list[float]], list[int]]:
+    def _initialize_dataset(self) -> None:
         """
-        Load the existing dataset from the pickle file if it exists.
-        Otherwise, return empty lists for data and labels.
+        Ensures the HDF5 file and datasets are initialized.
         """
-        if os.path.exists(self.landmarks_file_path):
-            with open(self.landmarks_file_path, 'rb') as f:
-                dataset = pickle.load(f)
-                return dataset['data'], dataset['labels']
-        else:
-            return [], []
+        total_features = 1566
+        if not os.path.exists(self.landmarks_file_path):
+            with h5py.File(self.landmarks_file_path, 'w') as h5f:
+                h5f.create_dataset('data', shape=(0, 20, total_features), maxshape=(None, 20, total_features))  # For dynamic data
+                h5f.create_dataset('labels', shape=(0,), maxshape=(None,))
+        print(f"Dataset initialized at {self.landmarks_file_path}")
 
+
+    def _append_to_dataset(self, new_data: np.ndarray, new_labels: np.ndarray) -> None:
+        """
+        Appends new data and labels to the HDF5 file.
+
+        :param new_data: Processed landmark data to append.
+        :param new_labels: Corresponding labels to append.
+        """
+        with h5py.File(self.landmarks_file_path, 'a') as h5f:
+            h5f['data'].resize((h5f['data'].shape[0] + new_data.shape[0]), axis=0)
+            h5f['data'][-new_data.shape[0]:] = new_data
+            h5f['labels'].resize((h5f['labels'].shape[0] + new_labels.shape[0]), axis=0)
+            h5f['labels'][-new_labels.shape[0]:] = new_labels
+        print(f"Appended {new_data.shape[0]} samples to the dataset.")
+
+    # extract landmarks from static images
     def extract_st_landmarks(self) -> None:
         """
-        Processes static images to extract hand landmarks and label data,
-        and saves the updated dataset to the landmarks file.
+        Processes static images to extract hand landmarks and appends them directly to the dataset.
         """
+        new_data = []
+        new_labels = []
+        total_features = 1566  # Fixed feature size for all samples
+
         for dir_ in os.listdir(self.media_dir):
             class_dir = os.path.join(self.media_dir, dir_)
-
             if not os.path.isdir(class_dir) or not dir_.isdigit():
                 continue
-            
-            label_int: int = int(dir_)  # Use integer representation for labels
+
+            label_int: int = int(dir_)
 
             for img_path in os.listdir(class_dir):
                 img = cv2.imread(os.path.join(class_dir, img_path))
@@ -66,142 +82,141 @@ class PreprocessSign:
                 img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
                 results = self.hands.process(img_rgb)
+                if not results.multi_hand_landmarks:
+                    continue
 
-                if results.multi_hand_landmarks:
-                    for hand_landmarks in results.multi_hand_landmarks:
-                        data_aux: list[float] = []
-                        x_: list[float] = []
-                        y_: list[float] = []
+                for hand_landmarks in results.multi_hand_landmarks:
+                    data_aux = []
+                    x_, y_ = [], []
 
-                        for lm in hand_landmarks.landmark:
-                            x_.append(lm.x)
-                            y_.append(lm.y)
+                    for lm in hand_landmarks.landmark:
+                        x_.append(lm.x)
+                        y_.append(lm.y)
 
-                        min_x, min_y = min(x_), min(y_)
-                        for lm in hand_landmarks.landmark:
-                            data_aux.extend([lm.x - min_x, lm.y - min_y])
+                    min_x, min_y = min(x_), min(y_)
+                    for lm in hand_landmarks.landmark:
+                        # Add x, y, and a dummy z (0)
+                        data_aux.extend([lm.x - min_x, lm.y - min_y, 0.0])  # Add z=0 for static data
 
-                        self.data.append(data_aux)
-                        self.labels.append(label_int)
+                    # Pad the extracted features
+                    padded_features = self._pad_features(data_aux, total_features)
 
-        self._save_and_cleanup()
+                    new_data.append([padded_features])
+                    new_labels.append(label_int)
 
-    def extract_dyn_landmarks(self, requires_expression: bool, requires_bposition: bool) -> None:
+                    print(new_data)
+
+        # Append to the dataset
+        self._append_to_dataset(np.array(new_data), np.array(new_labels))
+        self.imer.delete_media_dir(self.media_dir)
+
+    # extract landmarks from videos
+    def extract_dyn_landmarks(self, requires_expression: bool = False, requires_bposition: bool = False) -> None:
         """
-        Processes dynamic videos to extract hand, face (if requires_expression is True), 
-        and pose landmarks, then saves the updated dataset to the landmarks file.
+        Processes dynamic videos to extract landmarks and appends them directly to the dataset.
         """
+        num_frames = 20
+        new_data = []
+        new_labels = []
+
         for dir_ in os.listdir(self.media_dir):
             class_dir = os.path.join(self.media_dir, dir_)
-
             if not os.path.isdir(class_dir) or not dir_.isdigit():
                 continue
 
-            label_int: int = int(dir_)  # Use integer representation for labels
+            label_int: int = int(dir_)
 
             for video_path in os.listdir(class_dir):
                 video_file = os.path.join(class_dir, video_path)
-                cap = cv2.VideoCapture(video_file)
-
-                if not cap.isOpened():
-                    print(f"Error: Could not open video {video_file}.")
+                if not video_file.endswith('.mp4'):
                     continue
 
-                while cap.isOpened():
-                    ret, frame = cap.read()
-                    if not ret:
-                        break
+                sequence_data = self._extract_landmarks_from_video(
+                    video_file, requires_expression, requires_bposition
+                )
 
-                    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                if sequence_data is not None:
+                    sequence_data = self._sample_frames(sequence_data, num_frames)
+                    new_data.append(sequence_data)
+                    new_labels.append(label_int)
 
-                    # Process landmarks
-                    hand_results = self.dynamic_hands.process(frame_rgb)
-                    face_results = self.face_mesh.process(frame_rgb) if requires_expression else None
-                    pose_results = self.pose.process(frame_rgb) if requires_bposition else None
-
-                    # Skip frame if no hand landmarks are found
-                    if not hand_results.multi_hand_landmarks:
-                        continue
-
-                    for hand_landmarks in hand_results.multi_hand_landmarks:
-                        data_aux: list[float] = []
-                        self._extract_hand_landmarks(hand_landmarks, data_aux)
-
-                        if pose_results and pose_results.pose_landmarks:
-                            self._extract_pose_landmarks(pose_results, data_aux)
-                            self._calculate_hand_body_position(hand_landmarks, pose_results, data_aux)
-
-                        if requires_expression and face_results and face_results.multi_face_landmarks:
-                            self._extract_face_landmarks(face_results, data_aux)
-                            self._calculate_hand_face_position(hand_landmarks, face_results, data_aux)
-
-                        self.data.append(data_aux)
-                        self.labels.append(label_int)
-
-                cap.release()
-
-        self._save_and_cleanup()
-
-    def _extract_hand_landmarks(self, hand_landmarks, data_aux: list[float]) -> None:
-        x_: list[float] = []
-        y_: list[float] = []
-        z_: list[float] = []
-
-        for lm in hand_landmarks.landmark:
-            x_.append(lm.x)
-            y_.append(lm.y)
-            z_.append(lm.z)
-
-        min_x, min_y, min_z = min(x_), min(y_), min(z_)
-        for lm in hand_landmarks.landmark:
-            data_aux.extend([lm.x - min_x, lm.y - min_y, lm.z - min_z])
-
-    def _extract_face_landmarks(self, face_results, data_aux: list[float]) -> None:
-        if face_results and face_results.multi_face_landmarks:
-            for face_landmarks in face_results.multi_face_landmarks:
-                for lm in face_landmarks.landmark:
-                    data_aux.extend([lm.x, lm.y, lm.z])
-
-    def _extract_pose_landmarks(self, pose_results, data_aux: list[float]) -> None:
-        if pose_results and pose_results.pose_landmarks:
-            for i, lm in enumerate(pose_results.pose_landmarks.landmark):
-                if i not in {17, 18, 19, 20, 21, 22}:  # Exclude hand-related pose points
-                    data_aux.extend([lm.x, lm.y, lm.z])
-
-    def _calculate_movement(self, hand_landmarks, prev_landmarks, data_aux: list[float]) -> None:
-        """
-        Adds movement data (displacements) to data_aux using SignUtils.
-        """
-        if prev_landmarks:
-            movements = SignUtils.calculate_movement(hand_landmarks.landmark, prev_landmarks)
-            data_aux.extend(movements)
-
-    def _calculate_hand_body_position(self, hand_landmarks, pose_results, data_aux: list[float]) -> None:
-        """
-        Adds relative hand positions to data_aux using SignUtils.
-        """
-        if pose_results and pose_results.pose_landmarks:
-            body_points = [pose_results.pose_landmarks.landmark[i] for i in range(33)]
-            relative_positions = SignUtils.calculate_relative_position(hand_landmarks.landmark, body_points)
-            data_aux.extend(relative_positions)
-
-    def _calculate_hand_face_position(self, hand_landmarks, face_results, data_aux: list[float]) -> None:
-        """
-        Adds relative hand-to-face positions to data_aux using SignUtils.
-        """
-        if face_results and face_results.multi_face_landmarks:
-            face_points = face_results.multi_face_landmarks[0].landmark
-            relative_positions = SignUtils.calculate_relative_position(hand_landmarks.landmark, face_points)
-            data_aux.extend(relative_positions)
-
-    def _save_and_cleanup(self) -> None:
-        """
-        Saves the dataset to the pickle file and cleans up the media directory.
-        """
-        os.makedirs(os.path.dirname(self.landmarks_file_path), exist_ok=True)
-        with open(self.landmarks_file_path, 'wb') as f:
-            pickle.dump({'data': self.data, 'labels': self.labels}, f)
-        print(f"Dataset updated and saved to {self.landmarks_file_path}")
-
-        self.imer = CaptionManager() 
+        # Append to the dataset
+        print(f"TEST new_data: {new_data}")
+        self._append_to_dataset(np.array(new_data), np.array(new_labels))
         self.imer.delete_media_dir(self.media_dir)
+
+    def _extract_landmarks_from_video(self, video_file, requires_expression, requires_bposition):
+        cap = cv2.VideoCapture(video_file)
+        if not cap.isOpened():
+            print(f"Error: Could not open video {video_file}")
+            return None
+
+        sequence_data = []
+        total_features = 1566  # Fixed feature size for all samples
+
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                break
+
+            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            frame_landmarks = []
+
+            # Process hands
+            results = self.dynamic_hands.process(frame_rgb)
+            if results.multi_hand_landmarks:
+                for hand_landmarks in results.multi_hand_landmarks:
+                    for lm in hand_landmarks.landmark:
+                        frame_landmarks.extend([lm.x, lm.y, lm.z])
+
+            # Process face (if required)
+            if requires_expression:
+                results_face = self.face_mesh.process(frame_rgb)
+                if results_face.multi_face_landmarks:
+                    for face_landmarks in results_face.multi_face_landmarks:
+                        for lm in face_landmarks.landmark:
+                            frame_landmarks.extend([lm.x, lm.y, lm.z])
+
+            # Process pose (if required)
+            if requires_bposition:
+                results_pose = self.pose.process(frame_rgb)
+                if results_pose.pose_landmarks:
+                    for lm in results_pose.pose_landmarks.landmark:
+                        frame_landmarks.extend([lm.x, lm.y, lm.z])
+
+            # Normalize the extracted features
+            normalized_landmarks = self._normalize_landmarks(frame_landmarks)
+
+            # Pad the extracted features
+            frame_landmarks = self._pad_features(normalized_landmarks, total_features)
+
+            sequence_data.append(frame_landmarks)
+
+            print(f"TEST sequence_data: {sequence_data}")
+
+        cap.release()
+
+        return np.array(sequence_data) if sequence_data else None
+
+    def _sample_frames(self, sequence_data, num_frames):
+        total_frames = len(sequence_data)
+        indices = np.linspace(0, total_frames - 1, num_frames, dtype=int)
+        return np.array([sequence_data[i] for i in indices])
+
+    def _normalize_landmarks(self, landmarks):
+        landmarks = np.array(landmarks)
+        mean = np.mean(landmarks)
+        std = np.std(landmarks)
+        return (landmarks - mean) / (std + 1e-6)
+
+    def _pad_features(self, extracted_features: list[float], total_features: int = 1566) -> np.ndarray:
+        """
+        Pads the extracted features to ensure the correct total number of features.
+
+        :param extracted_features: The list of extracted features (e.g., hand, face, pose).
+        :param total_features: The total number of features required (default is 1566).
+        :return: A padded numpy array of length `total_features`.
+        """
+        padded_features = np.zeros(total_features, dtype=np.float32)
+        padded_features[:len(extracted_features)] = extracted_features
+        return padded_features

@@ -8,7 +8,7 @@ def capture_sign_video(label_index: int) -> None:
     """
 
     # Configuration parameters
-    duration = 10  # Duration of the video capture in seconds
+    duration = 2  # Duration of the video capture in seconds
     video_dir = Path('./data/media')
     output_dir = video_dir / str(label_index)
     output_dir.mkdir(parents=True, exist_ok=True)
