@@ -150,25 +150,27 @@ def preprocess(config: Config, label: int, label_input: str, sign_type: str, req
 
     print(f"Dataset created and saved for the sign '{label_input}'.")
 
+    print("Retraining the model...")
+    model_trainer = ModelTrainer(
+        landmarks_file_path=config.landmarks_file_path,
+        labels_dict=config.sign_dict
+    )
+    model_trainer.build_and_train(model_file_path=config.model_file_path)
+    print(f"Model has been trained with the updated dataset for the sign '{label_input}'.")
 
-def preprocess_and_train(config: Config, label_input: str, sign_type: str, requires_expression: bool, requires_bposition: bool) -> None:
-    """Preprocesses the data and trains the model."""
-    print("Preprocessing the data...")
-    preprocessor = PreprocessSign(landmarks_file_path=config.landmarks_file_path)
-    if sign_type == "st":
-        preprocessor.extract_st_landmarks()
-    elif sign_type == "dyn":
-        preprocessor.extract_dyn_landmarks(
-            requires_expression=requires_expression, 
-            requires_bposition=requires_bposition
-        )
 
-    print(f"Dataset created and saved for the sign '{label_input}'.")
+# def preprocess_and_train(config: Config, label_input: str, sign_type: str, requires_expression: bool, requires_bposition: bool) -> None:
+#     """Preprocesses the data and trains the model."""
+#     print("Preprocessing the data...")
+#     preprocessor = PreprocessSign(landmarks_file_path=config.landmarks_file_path)
+#     if sign_type == "st":
+#         preprocessor.extract_st_landmarks()
+#     elif sign_type == "dyn":
+#         preprocessor.extract_dyn_landmarks(
+#             requires_expression=requires_expression, 
+#             requires_bposition=requires_bposition
+#         )
 
-    # print("Retraining the model...")
-    # model_trainer = ModelTrainer(
-    #     landmarks_file_path=config.landmarks_file_path,
-    #     labels_dict=config.sign_dict
-    # )
-    # model_trainer.build_and_train(model_file_path=config.model_file_path)
-    # print(f"Model has been trained with the updated dataset for the sign '{label_input}'.")
+#     print(f"Dataset created and saved for the sign '{label_input}'.")
+
+

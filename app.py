@@ -9,7 +9,7 @@ from module.collect_motion import capture_sign_video
 def main():
 
     # module.add_sign()
-    module.add_sign('./config/eng/labels_eng.json')
+    # module.add_sign('./config/eng/labels_eng.json')
     # module.add_sign('./config/heb/labels_heb.json')
 
     # collect_img = CollectSigns(99999)
@@ -28,7 +28,7 @@ def main():
     # recognizer.start_recognition()
 
     # Instantiate and start the sign language translator
-    # start_translation('./config/eng/labels_eng.json')
+    start_translation('./config/eng/labels_eng.json')
 
     # Initialize motion caption
     # capture_sign_video()

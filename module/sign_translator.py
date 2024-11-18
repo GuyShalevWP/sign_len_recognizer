@@ -44,7 +44,6 @@ def initialize_translator(config_file_path: str) -> TranslatorConfig:
     
     return TranslatorConfig(model, preprocessed_labels, hands)
 
-# Process a single frame for sign language recognition
 def process_frame(frame: np.ndarray, config: TranslatorConfig, state: TranslatorState) -> np.ndarray:
     """
     Processes a video frame to detect hand landmarks, predicts the sign language 
@@ -62,18 +61,34 @@ def process_frame(frame: np.ndarray, config: TranslatorConfig, state: Translator
     # Check for detected hand landmarks and process each hand
     if results.multi_hand_landmarks:
         for hand_landmarks in results.multi_hand_landmarks:
-            data_aux, x_, y_ = [], [], []
+            data_aux = []
+            x_, y_, z_ = [], [], []
+
+            # Collect x, y, z coordinates
             for lm in hand_landmarks.landmark:
                 x_.append(lm.x)
                 y_.append(lm.y)
+                z_.append(lm.z)
 
-            # Normalize landmark coordinates based on minimum x and y values
+            # Normalize the coordinates
+            min_x, min_y, min_z = min(x_), min(y_), min(z_)
             for lm in hand_landmarks.landmark:
-                data_aux.append(lm.x - min(x_))
-                data_aux.append(lm.y - min(y_))
+                data_aux.extend([
+                    lm.x - min_x,  # Normalize x
+                    lm.y - min_y,  # Normalize y
+                    lm.z - min_z   # Normalize z
+                ])
+
+            # Pad `data_aux` to 1566 features
+            total_features = 1566
+            padded_data_aux = np.zeros(total_features, dtype=np.float32)
+            padded_data_aux[:len(data_aux)] = data_aux
+
+            # Create a sequence of 20 identical frames
+            sequence_data = np.tile(padded_data_aux, (20, 1)).reshape(1, 20, total_features)
 
             # Predict the character and log it if it’s different from the last one
-            predicted_character = predict(data_aux, config)
+            predicted_character = predict(sequence_data, config)
             if predicted_character:
                 subtitle_text = predicted_character
                 state.last_logged_sign = log_sign(
@@ -113,17 +128,16 @@ def add_subtitle(frame: np.ndarray, text: str) -> np.ndarray:
     return frame
 
 # Make a prediction based on normalized landmark data
-def predict(data_aux: list[float], config: TranslatorConfig) -> str | None:
+def predict(sequence_data: np.ndarray, config: TranslatorConfig) -> str | None:
     """
-    Predicts the sign language character based on hand landmark data.
+    Predicts the sign language character based on a sequence of normalized landmark data.
 
-    :param data_aux: List of normalized hand landmarks.
+    :param sequence_data: A sequence of frames, each with normalized landmarks.
     :param config: TranslatorConfig containing the model and preprocessed labels dictionary.
     :return: Predicted character if confidence is above threshold, else None.
     """
-    tolerance = 0.9
-    data_aux = np.array(data_aux).reshape(1, -1)  # Minimize reshape overhead
-    prediction = config.model.predict(data_aux, verbose=0)  # Disable verbose for speed
+    tolerance = 0.5
+    prediction = config.model.predict(sequence_data, verbose=0)  # Disable verbose for speed
     predicted_index = np.argmax(prediction)
     confidence = prediction[0][predicted_index]
 

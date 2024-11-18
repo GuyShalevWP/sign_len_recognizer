@@ -1,4 +1,4 @@
-import pickle
+import h5py
 import tensorflow as tf
 from sklearn.model_selection import train_test_split
 import numpy as np
@@ -8,17 +8,16 @@ class ModelTrainer:
         """
         Initializes the ModelTrainer class for training, evaluating, and saving a model on the hand landmarks dataset.
         
-        :param landmarks_file_path: Path to the .pickle file containing preprocessed landmarks and labels.
-        :param labels_dict: .
+        :param landmarks_file_path: Path to the .h5 file containing preprocessed landmarks and labels.
+        :param labels_dict: Dictionary mapping class indices to class names.
         """
         # Load or initialize the label map
         self.label_map = labels_dict
 
-        # Load landmarks and labels dataset
-        with open(landmarks_file_path, 'rb') as f:
-            data_dict = pickle.load(f)
-        self.data = np.array(data_dict['data'])
-        self.labels = np.array(data_dict['labels'])
+        # Load landmarks and labels dataset from HDF5
+        with h5py.File(landmarks_file_path, 'r') as h5f:
+            self.data = np.array(h5f['data'])  # Shape: (num_samples, num_frames, num_features)
+            self.labels = np.array(h5f['labels'])  # Shape: (num_samples,)
 
         self.num_classes = len(self.label_map)
 
@@ -35,16 +34,34 @@ class ModelTrainer:
         :return: Training history and evaluation results (loss and accuracy).
         """
         # Build model
+        # self.model = tf.keras.models.Sequential([
+        #     tf.keras.layers.Input(shape=(self.X_train.shape[1], self.X_train.shape[2])),  # (num_frames, num_features)
+        #     tf.keras.layers.LSTM(128, return_sequences=True),  # LSTM layer for temporal patterns
+        #     tf.keras.layers.LSTM(64),  # Another LSTM layer for summarizing sequences
+        #     tf.keras.layers.Dense(64, activation='relu'),  # Fully connected layer
+        #     tf.keras.layers.Dense(self.num_classes, activation='softmax')  # Output layer
+        # ])
+        # self.model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+
         self.model = tf.keras.models.Sequential([
-            tf.keras.layers.Input(shape=(self.data.shape[1],)),
-            tf.keras.layers.Dense(128, activation='relu'),
-            tf.keras.layers.Dense(64, activation='relu'),
-            tf.keras.layers.Dense(self.num_classes, activation='softmax')
+            tf.keras.layers.Input(shape=(self.X_train.shape[1], self.X_train.shape[2])),  # (num_frames, num_features)
+            tf.keras.layers.Bidirectional(tf.keras.layers.LSTM(128, return_sequences=True)),  # Bidirectional LSTM
+            tf.keras.layers.Dropout(0.3),  # Dropout for regularization
+            tf.keras.layers.LSTM(64),  # LSTM layer
+            tf.keras.layers.Dense(128, activation='relu', kernel_regularizer=tf.keras.regularizers.l2(0.01)),  # Dense with L2
+            tf.keras.layers.Dropout(0.3),  # Dropout
+            tf.keras.layers.Dense(self.num_classes, activation='softmax')  # Output layer
         ])
+        # self.model.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=0.0001), loss='sparse_categorical_crossentropy', metrics=['accuracy'])
         self.model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
 
         # Train model
-        history = self.model.fit(self.X_train, self.y_train, epochs=20, validation_data=(self.X_test, self.y_test))
+        history = self.model.fit(
+            self.X_train, self.y_train,
+            validation_data=(self.X_test, self.y_test),
+            epochs=50,
+            batch_size=32
+        )
 
         # Evaluate model
         test_loss, test_accuracy = self.model.evaluate(self.X_test, self.y_test)

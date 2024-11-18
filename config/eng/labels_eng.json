@@ -236,6 +236,12 @@
             "type": "dyn",
             "requires_expression": false,
             "requires_bposition": true
+        },
+        "39": {
+            "val": "BOOK",
+            "type": "dyn",
+            "requires_expression": false,
+            "requires_bposition": false
         }
     }
 }
