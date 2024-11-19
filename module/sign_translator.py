@@ -136,7 +136,7 @@ def predict(sequence_data: np.ndarray, config: TranslatorConfig) -> str | None:
     :param config: TranslatorConfig containing the model and preprocessed labels dictionary.
     :return: Predicted character if confidence is above threshold, else None.
     """
-    tolerance = 0.5
+    tolerance = 0.6
     prediction = config.model.predict(sequence_data, verbose=0)  # Disable verbose for speed
     predicted_index = np.argmax(prediction)
     confidence = prediction[0][predicted_index]
