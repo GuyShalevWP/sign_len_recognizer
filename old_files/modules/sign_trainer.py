@@ -1,5 +1,5 @@
 import pickle
-from module.collect_signs import CollectSigns
+from module.collect_signs_vids import CollectSigns
 from module.preprocess_sign import PreprocessSign  # Import PreprocessSign
 from module.model_trainer import ModelTrainer  # Import ModelTrainer
 from config.config_utils import initialize_labels

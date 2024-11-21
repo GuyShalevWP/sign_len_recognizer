@@ -7,7 +7,6 @@ import tensorflow as tf
 from sklearn.metrics import multilabel_confusion_matrix, accuracy_score
 from scipy import stats
 
-
 # Mediapipe models and utilities
 mp_holistic = mp.solutions.holistic
 mp_drawing = mp.solutions.drawing_utils
@@ -15,11 +14,11 @@ mp_drawing = mp.solutions.drawing_utils
 
 def mediapipe_detection(image, model):
     """Perform mediapipe detection on an image."""
-    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-    image.flags.writeable = False
-    results = model.process(image)
-    image.flags.writeable = True
-    image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB) # COLOR CONVERSION BGR 2 RGB
+    image.flags.writeable = False # Image is no longer writeable
+    results = model.process(image) # Make prediction
+    image.flags.writeable = True # Image is now writeable  
+    image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR) # COLOR COVERSION RGB 2 BGR
     return image, results
 
 
@@ -33,7 +32,7 @@ def draw_styled_landmarks(image, results):
     }
 
     mp_drawing.draw_landmarks(
-        image, results.face_landmarks, mp_holistic.FACE_CONNECTIONS,
+        image, results.face_landmarks, mp_holistic.FACEMESH_TESSELATION,
         mp_drawing.DrawingSpec(color=styles["face"][0], thickness=1, circle_radius=1),
         mp_drawing.DrawingSpec(color=styles["face"][1], thickness=1, circle_radius=1)
     )
@@ -90,6 +89,7 @@ def collect_keypoints(actions, data_path, no_sequences, sequence_length):
                     draw_styled_landmarks(image, results)
 
                     keypoints = extract_keypoints(results)
+                    print(keypoints)
                     np.save(os.path.join(data_path, action, str(sequence), str(frame_num)), keypoints)
 
                     if frame_num == 0:
@@ -113,13 +113,13 @@ TensorBoard = tf.keras.callbacks.TensorBoard
 # Function to build an LSTM model
 def build_model(input_shape, actions):
     """Build an LSTM neural network model."""
-    model = Sequential([
-        LSTM(64, return_sequences=True, activation='relu', input_shape=input_shape),
-        LSTM(128, return_sequences=True, activation='relu'),
-        LSTM(64, return_sequences=False, activation='relu'),
-        Dense(64, activation='relu'),
-        Dense(32, activation='relu'),
-        Dense(len(actions), activation='softmax')
+    model = tf.keras.models.Sequential([
+        tf.keras.layers.LSTM(64, return_sequences=True, activation='relu', input_shape=input_shape),
+        tf.keras.layers.LSTM(128, return_sequences=True, activation='relu'),
+        tf.keras.layers.LSTM(64, return_sequences=False, activation='relu'),
+        tf.keras.layers.Dense(64, activation='relu'),
+        tf.keras.layers.Dense(32, activation='relu'),
+        tf.keras.layers.Dense(len(actions), activation='softmax')
     ])
     model.compile(optimizer='Adam', loss='categorical_crossentropy', metrics=['categorical_accuracy'])
     return model

@@ -1,12 +1,18 @@
 # from module.model_trainer import ModelTrainer
-from module.sign_recognition import SignLanguageRecognizer
-# from module.collect_signs import CollectSigns
-from module.sign_translator import start_translation
-import module
 
-from module.collect_motion import capture_sign_video
+# from module.sign_recognition import SignLanguageRecognizer
+# from module.collect_signs import CollectSigns
+# from module.sign_translator import start_translation
+# from module.test import start_translation
+# import module
+# from module.collect_motion import capture_sign_video
+
+from module.collect_signs import collect_keypoints_cam
 
 def main():
+
+    # Collect keypoints
+    collect_keypoints_cam('config\eng\labels_eng.json')
 
     # module.add_sign()
     # module.add_sign('./config/eng/labels_eng.json')
@@ -28,7 +34,7 @@ def main():
     # recognizer.start_recognition()
 
     # Instantiate and start the sign language translator
-    start_translation('./config/eng/labels_eng.json')
+    # start_translation('./config/eng/labels_eng.json')
 
     # Initialize motion caption
     # capture_sign_video()

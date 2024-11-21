@@ -1,88 +1,105 @@
-"""
-Opens the webcam, displays an example sign image in the frame, and captures labeled PNG images.
-Press "Space" to start a countdown, then capture a set number of images saved with timestamps.
-"""
-import time
-from pathlib import Path
+import os
 import cv2
+import numpy as np
+import mediapipe as mp
 
 from utils.caption_utils import CaptionManager
+from utils.logging_utils import setup_logger
+from utils.vision_utils import VisionUtils
 
-def capture_sign_images(label_index: int, label_name: str, example_image_path: str) -> bool | None:
-    """
-    Captures images from the webcam for a specific label, overlays an example image in the frame,
-    and saves captured images with timestamps in the specified directory.
+logger = setup_logger(__name__)
 
-    :param label_index: The label or category index for which images are being captured.
-    :param label_name: The name of the label to load the example image.
-    :param example_image_path: Path to the folder containing example images.
+def extract_keypoints(results):
+    """Extract keypoints from mediapipe results."""
+    pose = np.array([[res.x, res.y, res.z, res.visibility] for res in results.pose_landmarks.landmark]).flatten() if results.pose_landmarks else np.zeros(33 * 4)
+    face = np.array([[res.x, res.y, res.z] for res in results.face_landmarks.landmark]).flatten() if results.face_landmarks else np.zeros(468 * 3)
+    lh = np.array([[res.x, res.y, res.z] for res in results.left_hand_landmarks.landmark]).flatten() if results.left_hand_landmarks else np.zeros(21 * 3)
+    rh = np.array([[res.x, res.y, res.z] for res in results.right_hand_landmarks.landmark]).flatten() if results.right_hand_landmarks else np.zeros(21 * 3)
+    return np.concatenate([pose, face, lh, rh])
+
+def create_landmarks_folders(landmarks_dir: str, label_index: int, num_sequences: int) -> None:
     """
+    Create folders for the given label index and sequences if not already present.
+
+    Parameters
+    ----------
+    landmarks_dir : The base directory for storing landmarks.
+    label_index : The index of the label (sign) to create folders for.
+    num_sequences : Number of sequences to create for the label.
+    """
+    label_path = os.path.join(landmarks_dir, str(label_index))
+    os.makedirs(label_path, exist_ok=True)  # Create label directory if not exists
+
+    for sequence in range(1, num_sequences + 1):  # Sequence folders start from 1
+        sequence_path = os.path.join(label_path, str(sequence))
+        os.makedirs(sequence_path, exist_ok=True)  # Create sequence directory if not exists
+
+def collect_keypoints_cam(label_index: int, label_name: str, example_image_path: str, landmarks_file_path: str):
+    vision = VisionUtils()
     imer = CaptionManager()
-    dataset_size = 100
-    images_dir = Path('./data/media')
-    output_dir = images_dir / str(label_index)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    mp_holistic = mp.solutions.holistic
 
-    # Load the example image
-    example_image = imer.load_example_image(label_name, example_image_path)
 
-    # Open the webcam for capturing images
+    # Path for exported data, numpy arrays
+    landmarks_dir = os.path.join(landmarks_file_path)
+    # Actions that we try to detect
+    actions = np.array([label_name])
+    # Number of sequences per action
+    num_sequences = 30
+    # Frames per sequence
+    sequence_length = 30
+
+    # Create required folders
+    create_landmarks_folders(
+        landmarks_dir=landmarks_dir,
+        label_index=label_index,
+        num_sequences=num_sequences
+    )
+
+    # Open the webcam
     cap = cv2.VideoCapture(0)
-    if not cap.isOpened():
-        print("Error: Could not open webcam.")
-        return
-
-    print("Collecting images for the static sign...")
-
-    while True:
-        ret, frame = cap.read()  # Capture a frame from the webcam
-        if not ret:
-            print("Error: Failed to capture image from webcam.")
-            break
-
-        # Overlay the example image onto the frame
-        imer.overlay_example_sign(frame, example_image)
-
-        # Display prompt text on the frame
-        cv2.putText(frame, "Press Space to start", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
-        cv2.imshow("Frame", frame)  # Show the frame in a window
-
-        key = cv2.waitKey(1) & 0xFF  # Check for key press
-        if key == ord(' '):  # If Space is pressed, start countdown and capture
-            # Countdown from 3 to allow user preparation
-            for i in range(3, 0, -1):
-                start_time = time.time()
-                while time.time() - start_time < 1:
-                    ret, frame = cap.read()  # Capture a countdown frame from the webcam
-                    if not ret:
-                        print("Error: Failed to capture image from webcam.")
-                        break
-                    imer.overlay_example_sign(frame, example_image)
-                    cv2.putText(frame, f"Get ready: {i}", (20, 200), cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 255, 0), 3)
-                    cv2.imshow("Frame", frame)
-                    cv2.waitKey(1)
-                if not ret:
-                    break
-
-            # Start capturing images after countdown
-            for i in range(dataset_size):
+    # Set up the Mediapipe model
+    with mp_holistic.Holistic(min_detection_confidence=0.5, min_tracking_confidence=0.5) as holistic:
+        # Loop through sequences
+        for sequence in range(1, num_sequences + 1):
+            # Loop through frames in a sequence
+            for frame_num in range(sequence_length):
+                # Capture a frame
                 ret, frame = cap.read()
                 if not ret:
-                    print("Error: Failed to capture image from webcam.")
+                    logger.error("Unable to read frame from webcam.")
                     break
-                # Overlay the example image
-                imer.overlay_example_sign(frame, example_image)
 
-                # Generate a unique filename using the timestamp
-                filename = output_dir / f"{label_index}_{int(time.time() * 1000)}.png"
-                cv2.imshow("Frame", frame)
-                cv2.waitKey(25)  # Short delay between captures
-                cv2.imwrite(str(filename), frame)  # Save the captured image
+                # Perform Mediapipe detection
+                image, results = vision.mediapipe_detection(frame, holistic)
 
-            print("Capture complete!")
-            break  # Exit the loop after capturing the specified number of images
+                # Draw landmarks on the frame
+                vision.draw_styled_landmarks(image, results)
 
-    # Release resources and close windows
+                # Display collection progress
+                if frame_num == 0:
+                    cv2.putText(image, 'STARTING COLLECTION', (120, 200),
+                                cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 4, cv2.LINE_AA)
+                    cv2.putText(image, f'Collecting frames for {label_name} Video Number {sequence}', (15, 12),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1, cv2.LINE_AA)
+                    cv2.imshow('OpenCV Feed', image)
+                    cv2.waitKey(500)
+                else:
+                    cv2.putText(image, f'Collecting frames for {label_name} Video Number {sequence}', (15, 12),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1, cv2.LINE_AA)
+                    cv2.imshow('OpenCV Feed', image)
+
+                # Extract and save keypoints
+                keypoints = extract_keypoints(results)
+                npy_path = os.path.join(landmarks_dir, label_name, str(sequence), f"{frame_num}.npy")
+                np.save(npy_path, keypoints)
+
+                # Break if 'q' is pressed
+                if cv2.waitKey(10) & 0xFF == ord('q'):
+                    cap.release()
+                    cv2.destroyAllWindows()
+                    return
+
+    # Release resources
     cap.release()
     cv2.destroyAllWindows()
-    return True
