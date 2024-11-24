@@ -4,19 +4,23 @@
 # from module.collect_signs import CollectSigns
 # from module.sign_translator import start_translation
 # from module.test import start_translation
-# import module
+import module
 # from module.collect_motion import capture_sign_video
 
 from module.collect_signs import collect_keypoints_cam
+from module.sign_translator import test_in_real_time
 
 def main():
 
     # Collect keypoints
-    collect_keypoints_cam('config\eng\labels_eng.json')
+    # collect_keypoints_cam('config\eng\labels_eng.json')
 
     # module.add_sign()
-    # module.add_sign('./config/eng/labels_eng.json')
+    module.add_sign('./config/eng/labels_eng.json')
     # module.add_sign('./config/heb/labels_heb.json')
+    # test_in_real_time('./config/eng/labels_eng.json')
+
+
 
     # collect_img = CollectSigns(99999)
     # collect_img.capture_images()

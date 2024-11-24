@@ -1,74 +1,72 @@
-import h5py
+import os
+import numpy as np
 import tensorflow as tf
 from sklearn.model_selection import train_test_split
-import numpy as np
 
-class ModelTrainer:
-    def __init__(self, landmarks_file_path: str, labels_dict: dict[int, str]) -> None:
-        """
-        Initializes the ModelTrainer class for training, evaluating, and saving a model on the hand landmarks dataset.
-        
-        :param landmarks_file_path: Path to the .h5 file containing preprocessed landmarks and labels.
-        :param labels_dict: Dictionary mapping class indices to class names.
-        """
-        # Load or initialize the label map
-        self.label_map = labels_dict
+def preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_length):
+    sequences, labels = [], []
 
-        # Load landmarks and labels dataset from HDF5
-        with h5py.File(landmarks_file_path, 'r') as h5f:
-            self.data = np.array(h5f['data'])  # Shape: (num_samples, num_frames, num_features)
-            self.labels = np.array(h5f['labels'])  # Shape: (num_samples,)
+    # Load sequences
+    for label_id, sign in sign_dict.items():  # Iterate over key-value pairs
+        sign_path = os.path.join(landmarks_file_path, sign)  # Use value for path
+        if not os.path.exists(sign_path):
+            continue 
 
-        self.num_classes = len(self.label_map)
+        for sequence in np.array(os.listdir(sign_path)).astype(int):
+            window = []
+            for frame_num in range(sequence_length):
+                frame_path = os.path.join(sign_path, str(sequence), f"{frame_num}.npy")
+                window.append(np.load(frame_path))
 
-        # Split data for training and testing
-        self.X_train, self.X_test, self.y_train, self.y_test = train_test_split(
-            self.data, self.labels, test_size=0.2, shuffle=True, stratify=self.labels, random_state=42
-        )
+            if len(window) == sequence_length:
+                sequences.append(window)
+                labels.append(label_id)
 
-    def build_and_train(self, model_file_path: str):
-        """
-        Builds, trains, evaluates, and saves the model.
+    X = np.array(sequences)
+    y = tf.keras.utils.to_categorical(labels, num_classes=len(sign_dict)).astype(int)  # One-hot encode
+    return X, y
 
-        :param model_file_path: Path to save the trained model.
-        :return: Training history and evaluation results (loss and accuracy).
-        """
-        # Build model
-        # self.model = tf.keras.models.Sequential([
-        #     tf.keras.layers.Input(shape=(self.X_train.shape[1], self.X_train.shape[2])),  # (num_frames, num_features)
-        #     tf.keras.layers.LSTM(128, return_sequences=True),  # LSTM layer for temporal patterns
-        #     tf.keras.layers.LSTM(64),  # Another LSTM layer for summarizing sequences
-        #     tf.keras.layers.Dense(64, activation='relu'),  # Fully connected layer
-        #     tf.keras.layers.Dense(self.num_classes, activation='softmax')  # Output layer
-        # ])
-        # self.model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+def create_lstm_model(input_shape, num_classes):
+    model = tf.keras.models.Sequential([
+        tf.keras.layers.Input(shape=input_shape),
+        tf.keras.layers.LSTM(64, return_sequences=True, activation='relu'),
+        tf.keras.layers.LSTM(128, return_sequences=True, activation='relu'),
+        tf.keras.layers.LSTM(64, return_sequences=False, activation='relu'),
+        tf.keras.layers.Dense(64, activation='relu'),
+        tf.keras.layers.Dense(32, activation='relu'),
+        tf.keras.layers.Dense(num_classes, activation='softmax')
+    ])
+    # optimizer = tf.keras.optimizers.Adam(learning_rate=0.0001)
+    model.compile(optimizer='Adam', loss='categorical_crossentropy', metrics=['accuracy'])
+    model.summary()
+    return model
 
-        self.model = tf.keras.models.Sequential([
-            tf.keras.layers.Input(shape=(self.X_train.shape[1], self.X_train.shape[2])),  # (num_frames, num_features)
-            tf.keras.layers.Bidirectional(tf.keras.layers.LSTM(128, return_sequences=True)),  # Bidirectional LSTM
-            tf.keras.layers.Dropout(0.3),  # Dropout for regularization
-            tf.keras.layers.LSTM(64),  # LSTM layer
-            tf.keras.layers.Dense(128, activation='relu', kernel_regularizer=tf.keras.regularizers.l2(0.01)),  # Dense with L2
-            tf.keras.layers.Dropout(0.3),  # Dropout
-            tf.keras.layers.Dense(self.num_classes, activation='softmax')  # Output layer
-        ])
-        # self.model.compile(optimizer=tf.keras.optimizers.Adam(learning_rate=0.0001), loss='sparse_categorical_crossentropy', metrics=['accuracy'])
-        self.model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
 
-        # Train model
-        history = self.model.fit(
-            self.X_train, self.y_train,
-            validation_data=(self.X_test, self.y_test),
-            epochs=50,
-            batch_size=32
-        )
+def train_model(landmarks_file_path, sign_dict, sequence_length=30):
+    
+    # Preprocess Data
+    X, y = preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_length)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.1, shuffle=True, stratify=y, random_state=42)
 
-        # Evaluate model
-        test_loss, test_accuracy = self.model.evaluate(self.X_test, self.y_test)
-        print(f'Test Accuracy: {test_accuracy * 100:.2f}%')
+    # Create Model
+    input_shape = (X.shape[1], X.shape[2])
+    model = create_lstm_model(input_shape, len(sign_dict))
 
-        # Save model
-        self.model.save(model_file_path)
-        print(f"Model saved to {model_file_path}")
+    # Callbacks
+    model_checkpoint = tf.keras.callbacks.ModelCheckpoint('model\eng\sign_language.keras', monitor='val_loss', save_best_only=True)
 
-        return history, (test_loss, test_accuracy)
+    # Train Model
+    history = model.fit(
+        X_train, y_train,
+        validation_data=(X_test, y_test),
+        epochs=200,
+        batch_size=32,
+        callbacks=[model_checkpoint]
+    )
+
+    # Evaluate on Test Data
+    model = tf.keras.models.load_model('model\eng\sign_language.keras')
+    test_loss, test_accuracy = model.evaluate(X_test, y_test)
+    print(f"Test Loss: {test_loss:.2f}, Test Accuracy: {test_accuracy * 100:.2f}")
+
+    return model, history

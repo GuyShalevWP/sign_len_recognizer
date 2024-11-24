@@ -3,21 +3,14 @@ import cv2
 import numpy as np
 import mediapipe as mp
 
-from utils.caption_utils import CaptionManager
 from utils.logging_utils import setup_logger
 from utils.vision_utils import VisionUtils
+from utils.caption_utils import CaptionManager
+
 
 logger = setup_logger(__name__)
 
-def extract_keypoints(results):
-    """Extract keypoints from mediapipe results."""
-    pose = np.array([[res.x, res.y, res.z, res.visibility] for res in results.pose_landmarks.landmark]).flatten() if results.pose_landmarks else np.zeros(33 * 4)
-    face = np.array([[res.x, res.y, res.z] for res in results.face_landmarks.landmark]).flatten() if results.face_landmarks else np.zeros(468 * 3)
-    lh = np.array([[res.x, res.y, res.z] for res in results.left_hand_landmarks.landmark]).flatten() if results.left_hand_landmarks else np.zeros(21 * 3)
-    rh = np.array([[res.x, res.y, res.z] for res in results.right_hand_landmarks.landmark]).flatten() if results.right_hand_landmarks else np.zeros(21 * 3)
-    return np.concatenate([pose, face, lh, rh])
-
-def create_landmarks_folders(landmarks_dir: str, label_index: int, num_sequences: int) -> None:
+def create_landmarks_folders(landmarks_dir: str, label_name: int, num_sequences: int) -> None:
     """
     Create folders for the given label index and sequences if not already present.
 
@@ -27,23 +20,19 @@ def create_landmarks_folders(landmarks_dir: str, label_index: int, num_sequences
     label_index : The index of the label (sign) to create folders for.
     num_sequences : Number of sequences to create for the label.
     """
-    label_path = os.path.join(landmarks_dir, str(label_index))
+    label_path = os.path.join(landmarks_dir, str(label_name))
     os.makedirs(label_path, exist_ok=True)  # Create label directory if not exists
 
     for sequence in range(1, num_sequences + 1):  # Sequence folders start from 1
         sequence_path = os.path.join(label_path, str(sequence))
         os.makedirs(sequence_path, exist_ok=True)  # Create sequence directory if not exists
 
-def collect_keypoints_cam(label_index: int, label_name: str, example_image_path: str, landmarks_file_path: str):
+def collect_keypoints_cam(label_name: str, example_image_path: str, landmarks_file_path: str):
     vision = VisionUtils()
-    imer = CaptionManager()
     mp_holistic = mp.solutions.holistic
-
 
     # Path for exported data, numpy arrays
     landmarks_dir = os.path.join(landmarks_file_path)
-    # Actions that we try to detect
-    actions = np.array([label_name])
     # Number of sequences per action
     num_sequences = 30
     # Frames per sequence
@@ -52,9 +41,13 @@ def collect_keypoints_cam(label_index: int, label_name: str, example_image_path:
     # Create required folders
     create_landmarks_folders(
         landmarks_dir=landmarks_dir,
-        label_index=label_index,
+        label_name=label_name,
         num_sequences=num_sequences
     )
+
+    cp = CaptionManager()
+    example_image = cp.load_example_image(label_name, example_image_path)
+
 
     # Open the webcam
     cap = cv2.VideoCapture(0)
@@ -76,6 +69,9 @@ def collect_keypoints_cam(label_index: int, label_name: str, example_image_path:
                 # Draw landmarks on the frame
                 vision.draw_styled_landmarks(image, results)
 
+                # Overlay the example image
+                cp.overlay_example_sign(image, example_image)
+
                 # Display collection progress
                 if frame_num == 0:
                     cv2.putText(image, 'STARTING COLLECTION', (120, 200),
@@ -90,7 +86,7 @@ def collect_keypoints_cam(label_index: int, label_name: str, example_image_path:
                     cv2.imshow('OpenCV Feed', image)
 
                 # Extract and save keypoints
-                keypoints = extract_keypoints(results)
+                keypoints = vision.extract_keypoints(results)
                 npy_path = os.path.join(landmarks_dir, label_name, str(sequence), f"{frame_num}.npy")
                 np.save(npy_path, keypoints)
 

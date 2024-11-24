@@ -279,9 +279,9 @@ def main():
     # Collect keyponts
     # collect_keypoints()
     # Train model
-    # DATA_PATH = 'MP_Data'
+    DATA_PATH = 'MP_Data'
     actions = np.array(['hello', 'thanks', 'iloveyou'])
-    # train_model(DATA_PATH, actions)
+    train_model(DATA_PATH, actions)
 
     test_in_real_time(actions)
 

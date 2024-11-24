@@ -3,6 +3,7 @@
 # from module.preprocess_sign import PreprocessSign
 # from module.model_trainer import ModelTrainer
 
+from module.model_trainer import train_model
 from utils.logging_utils import setup_logger
 from config.config_utils import ConfigManager, Config
 from module.collect_signs import collect_keypoints_cam
@@ -31,16 +32,26 @@ def add_sign(config_file_path: str) -> None:
             label = max(config.sign_dict.keys(), default=-1) + 1
 
         try: 
-            logger.info(f"Starting to train sign: {label_input}, index: {label}")
+            # logger.info(f"Starting to train sign: {label_input}, index: {label}")
             print(f"Starting to train sign: {label_input}, index: {label}")
-            collect_keypoints_cam(
-                label_index = label, 
-                label_name = label_input, 
-                example_image_path = config.example_image_path,
-                landmarks_file_path = config.landmarks_file_path
-            )
-        except:
-            pass
+            # collect_keypoints_cam( 
+            #     label_name = label_input, 
+            #     example_image_path = config.example_image_path,
+            #     landmarks_file_path = config.landmarks_file_path
+            # )
+            train_model(
+                landmarks_file_path = config.landmarks_file_path,
+                sign_dict = config.sign_dict
+                )
+
+        except Exception as e:
+            logger.error(f"An error occurred while collecting data for {label_input}: {e}")
+            print(f"An error occurred while collecting data for {label_input}. Please try again.")
+            # Ask the user if they want to retry or skip
+            retry = input("Would you like to retry? (yes/no): ").strip().lower()
+            if retry != "yes":
+                print(f"Skipping {label_input}.")
+                continue
 
 
 
