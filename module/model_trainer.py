@@ -44,9 +44,9 @@ def create_lstm_model(input_shape, num_classes):
 
 def train_model(landmarks_file_path, sign_dict, sequence_length=30):
     
-    # Preprocess Data
+    # Preprocess Data |  shuffle=True, stratify=y,
     X, y = preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_length)
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.1, shuffle=True, stratify=y, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.1, random_state=42)
 
     # Create Model
     input_shape = (X.shape[1], X.shape[2])

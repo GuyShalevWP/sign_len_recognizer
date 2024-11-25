@@ -14,7 +14,7 @@ logger = setup_logger(__name__)
 
 def add_sign(config_file_path: str) -> None:
     """
-    Adds a new sign to the dataset, updates the label dictionary, collects images or videos,
+    Adds new signs to the dataset, updates the label dictionary, collects images or videos,
     and prepares for retraining the model with the new data.
     """
     config_manager = ConfigManager(config_file_path)
@@ -30,19 +30,43 @@ def add_sign(config_file_path: str) -> None:
             label = [k for k, v in config.sign_dict.items() if v == label_input][0]
         else:
             label = max(config.sign_dict.keys(), default=-1) + 1
+            config.sign_dict[label] = label_input
 
-        try: 
-            # logger.info(f"Starting to train sign: {label_input}, index: {label}")
+        try:
+            logger.info(f"Starting to train sign: {label_input}, index: {label}")
             print(f"Starting to train sign: {label_input}, index: {label}")
-            # collect_keypoints_cam( 
-            #     label_name = label_input, 
-            #     example_image_path = config.example_image_path,
-            #     landmarks_file_path = config.landmarks_file_path
+
+            # Collect keypoints for the current sign
+            collect_keypoints_cam(
+                label_name=label_input,
+                example_image_path=config.example_image_path,
+                landmarks_file_path=config.landmarks_file_path
+            )
+
+            # After collecting keypoints, ask if the user wants to add another sign
+            while True:
+                add_more = input("Would you like to add another sign? (yes/no): ").strip().lower()
+                if add_more == "yes":
+                    config_manager.save_labels(config.sign_dict)
+                    break
+                elif add_more == "no":
+                    config_manager.save_labels(config.sign_dict)
+                    train_model(
+                        landmarks_file_path=config.landmarks_file_path,
+                        sign_dict=config.sign_dict
+                    )
+                    print("Training completed.")
+                    return
+                else:
+                    print("Invalid input. Please enter 'yes' or 'no'.")
+
+            # Retrain the model after all signs have been added
+            # train_model(
+            #     landmarks_file_path=config.landmarks_file_path,
+            #     sign_dict=config.sign_dict
             # )
-            train_model(
-                landmarks_file_path = config.landmarks_file_path,
-                sign_dict = config.sign_dict
-                )
+            # print("Training completed.")
+            
 
         except Exception as e:
             logger.error(f"An error occurred while collecting data for {label_input}: {e}")
@@ -52,6 +76,4 @@ def add_sign(config_file_path: str) -> None:
             if retry != "yes":
                 print(f"Skipping {label_input}.")
                 continue
-
-
 

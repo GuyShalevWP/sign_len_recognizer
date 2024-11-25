@@ -5,7 +5,7 @@ import mediapipe as mp
 
 from utils.logging_utils import setup_logger
 from utils.vision_utils import VisionUtils
-from utils.caption_utils import CaptionManager
+from utils.examples_utils import ExampleManager
 
 
 logger = setup_logger(__name__)
@@ -45,14 +45,14 @@ def collect_keypoints_cam(label_name: str, example_image_path: str, landmarks_fi
         num_sequences=num_sequences
     )
 
-    cp = CaptionManager()
+    cp = ExampleManager()
     example_image = cp.load_example_image(label_name, example_image_path)
 
 
     # Open the webcam
     cap = cv2.VideoCapture(0)
     # Set up the Mediapipe model
-    with mp_holistic.Holistic(min_detection_confidence=0.5, min_tracking_confidence=0.5) as holistic:
+    with mp_holistic.Holistic(min_detection_confidence=0.3, min_tracking_confidence=0.3) as holistic:
         # Loop through sequences
         for sequence in range(1, num_sequences + 1):
             # Loop through frames in a sequence

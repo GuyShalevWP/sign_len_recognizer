@@ -1,75 +1,72 @@
 """
 Manages the loading, displaying, and cleaning of images.
 """
-import shutil
 import cv2
-from pathlib import Path
-import numpy as np
 
 class CaptionManager:
     def __init__(self) -> None:
         """
-        Initializes the CaptionManager with a path to the example images directory.
+        Initializes the CaptionManager to handle subtitle display.
         """
-        pass
+        self.max_width_ratio=0.7 
+        self.max_lines=2
+        self.line_height = 30
 
-    def load_example_image(self, sign: str, example_image_path: str) -> np.ndarray | None:
+    def add_subtitle(self, frame, text):
         """
-        Loads and resizes an example image for the given label.
+        Adds subtitles to the bottom of the video frame.
 
-        :param sign: The label of the example image to load.
-        :param example_image_path: Path to the folder containing example images.
-        :return: Resized example image or None if not found.
+        Parameters
+        ----------
+        frame: The video frame where the subtitles will be added.
+        text: The text string to display as subtitles.
+
+        Returns
+        ----------
+        The updated frame with subtitles overlaid.
         """
-        example_image_path = Path(example_image_path)
-        size = (150, 150)  # Size to resize the example image
-        example_image_file = example_image_path / f"{sign.lower()}.png"
-        example_image = cv2.imread(str(example_image_file))
-
-        if example_image is None:  # If image is not found, return None
-            return None
         
-        return cv2.resize(example_image, size)
+        H, W, _ = frame.shape
+        max_width = int(W * self.max_width_ratio)
+        subtitle_height = self.line_height * self.max_lines
+        overlay = frame.copy()
+        
+        # Split text into words and wrap into lines
+        words = text.split()
+        lines, current_line = [], ""
 
-    def overlay_example_sign(self, frame: np.ndarray, example_image: np.ndarray | None) -> None:
-        """
-        Overlays an example image onto the frame at the bottom-left corner with a 20-pixel offset 
-        from the left edge and the bottom edge if the example image is not None.
+        for word in words:
+            test_line = f"{current_line} {word}".strip()
+            text_size = cv2.getTextSize(test_line, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)[0]
+            if text_size[0] <= max_width:
+                current_line = test_line
+            else:
+                lines.append(current_line)
+                current_line = word
+        if current_line:
+            lines.append(current_line)
 
-        :param frame: The frame on which to overlay the image.
-        :param example_image: The example image to overlay.
-        """
-        if example_image is None:
-            return  # Do nothing if the example image is not loaded
+        # Handle overflow: Only keep the last max_lines lines
+        if len(lines) > self.max_lines:
+            lines = lines[-self.max_lines:]
 
-        # Get dimensions of frame and overlay
-        frame_height = frame.shape[0]
-        overlay_height, overlay_width = example_image.shape[:2]
+        # Draw each line on the frame
+        start_y = H - subtitle_height
+        for i, line in enumerate(lines):
+            text_size = cv2.getTextSize(line, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)[0]
+            text_x = (W - text_size[0]) // 2
+            text_y = start_y + i * self.line_height + self.line_height - 10
 
-        # Position overlay 20 pixels from the left and 20 pixels above the bottom
-        x = 20
-        y = frame_height - overlay_height - 20
+            # Draw rectangle background for each line
+            subtitle_x1 = text_x - 10
+            subtitle_x2 = text_x + text_size[0] + 10
+            subtitle_y1 = text_y - self.line_height + 10
+            subtitle_y2 = text_y + 10
+            cv2.rectangle(overlay, (subtitle_x1, subtitle_y1), (subtitle_x2, subtitle_y2), (0, 0, 0), -1)
 
-        # Ensure overlay fits within frame bounds
-        if x + overlay_width <= frame.shape[1] and y >= 0:
-            frame[y:y+overlay_height, x:x+overlay_width] = example_image
+            # Draw the text on top
+            cv2.putText(overlay, line, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2, cv2.LINE_AA)
 
-    def delete_media_dir(self, media_dir: str) -> None:
-        """
-        Deletes all subdirectories and their contents within the specified image directory,
-        leaving the main directory intact.
-
-        :param media_dir: The path to the main directory containing the subdirectories to delete.
-        """
-        image_dir_path = Path(media_dir)
-
-        # Check if the directory exists
-        if not image_dir_path.exists():
-            print(f"Directory '{media_dir}' does not exist.")
-            return
-
-        # Loop through each subdirectory in the specified image directory
-        for dir_ in image_dir_path.iterdir():
-            if dir_.is_dir():
-                shutil.rmtree(dir_)
-                print(f"Deleted directory: {dir_}")
+        # Merge the overlay with transparency
+        cv2.addWeighted(overlay, 0.5, frame, 0.5, 0, frame)
+        return frame

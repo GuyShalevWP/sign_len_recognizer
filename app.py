@@ -8,7 +8,7 @@ import module
 # from module.collect_motion import capture_sign_video
 
 from module.collect_signs import collect_keypoints_cam
-from module.sign_translator import test_in_real_time
+from module.sign_translator import run_real_time_recognition
 
 def main():
 
@@ -16,9 +16,9 @@ def main():
     # collect_keypoints_cam('config\eng\labels_eng.json')
 
     # module.add_sign()
-    module.add_sign('./config/eng/labels_eng.json')
+    # module.add_sign('./config/eng/labels_eng.json')
     # module.add_sign('./config/heb/labels_heb.json')
-    # test_in_real_time('./config/eng/labels_eng.json')
+    run_real_time_recognition('./config/eng/labels_eng.json')
 
 
 
