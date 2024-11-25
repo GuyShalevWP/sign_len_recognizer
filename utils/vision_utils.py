@@ -23,6 +23,10 @@ class VisionUtils:
         face = np.array([[res.x, res.y, res.z] for res in results.face_landmarks.landmark]).flatten() if results.face_landmarks else np.zeros(468 * 3)
         lh = np.array([[res.x, res.y, res.z] for res in results.left_hand_landmarks.landmark]).flatten() if results.left_hand_landmarks else np.zeros(21 * 3)
         rh = np.array([[res.x, res.y, res.z] for res in results.right_hand_landmarks.landmark]).flatten() if results.right_hand_landmarks else np.zeros(21 * 3)
+
+        hand_scaling_factor = 2.0
+        lh *= hand_scaling_factor
+        rh *= hand_scaling_factor
         return np.concatenate([pose, face, lh, rh])
 
     def draw_styled_landmarks(self, image, results) -> None:

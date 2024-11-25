@@ -46,14 +46,11 @@ def train_model(landmarks_file_path, sign_dict, sequence_length=30):
     
     # Preprocess Data |  shuffle=True, stratify=y,
     X, y = preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_length)
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.1, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, shuffle=True, stratify= y, random_state=42)
 
     # Create Model
-    input_shape = (X.shape[1], X.shape[2])
+    input_shape = (X_train.shape[1], X_train.shape[2])
     model = create_lstm_model(input_shape, len(sign_dict))
-
-    # Callbacks
-    model_checkpoint = tf.keras.callbacks.ModelCheckpoint('model\eng\sign_language.keras', monitor='val_loss', save_best_only=True)
 
     # Train Model
     history = model.fit(
@@ -61,12 +58,11 @@ def train_model(landmarks_file_path, sign_dict, sequence_length=30):
         validation_data=(X_test, y_test),
         epochs=200,
         batch_size=32,
-        callbacks=[model_checkpoint]
     )
 
     # Evaluate on Test Data
-    model = tf.keras.models.load_model('model\eng\sign_language.keras')
     test_loss, test_accuracy = model.evaluate(X_test, y_test)
     print(f"Test Loss: {test_loss:.2f}, Test Accuracy: {test_accuracy * 100:.2f}")
+    model.save('model\eng\sign_language.keras')
 
     return model, history

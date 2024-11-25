@@ -45,7 +45,7 @@ def process_frame(frame, holistic, config, sequence, sentence, predictions):
     return image, sequence, sentence, predictions
 
 def predict(res ,predictions, actions, sentence):
-    threshold = 0.8
+    threshold = 0.6
     # Check if the most frequent recent prediction matches the current one
     if np.unique(predictions[-10:])[0] == np.argmax(res):
         confidence = res[np.argmax(res)]  # Get confidence for the predicted action

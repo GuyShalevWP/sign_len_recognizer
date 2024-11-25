@@ -3,9 +3,10 @@
     "model_file_path": "./model/eng/sign_language.keras",
     "example_image_path": "./media/sign_lan/eng/images",
     "sign_labels": {
-        "0":"HELLO",
-        "1":"THANK YOU",
-        "2":"A",
-        "3":"GOODBYE"
+        "0": "HELLO",
+        "1": "THANK YOU",
+        "2": "A",
+        "3": "GOODBYE",
+        "4": "C"
     }
 }
