@@ -24,28 +24,29 @@ def process_frame(frame, holistic, config, sequence, sentence, predictions):
     vision = VisionUtils()
     caption_manager = CaptionManager()
     config, actions, model = config
+    
     # Mediapipe detection
-    image, results = vision.mediapipe_detection(frame, holistic)
-    vision.draw_styled_landmarks(image, results)
+    results = vision.mediapipe_detection(frame, holistic)
 
     # Extract keypoints
     keypoints = vision.extract_keypoints(results)
     sequence.append(keypoints)
     sequence = sequence[-30:]
-
     # Predict if sequence is ready
     if len(sequence) == 30:
         res = model.predict(np.expand_dims(sequence, axis=0))[0]
         predictions.append(np.argmax(res))
+        
+        print(f"predictions: {predictions}")
         predict(res ,predictions, actions, sentence)
 
         # Add subtitle
-        image = caption_manager.add_subtitle(frame, ' '.join(sentence))
+        frame = caption_manager.add_subtitle(frame, ' '.join(sentence))
 
-    return image, sequence, sentence, predictions
+    return frame, sequence, sentence, predictions
 
 def predict(res ,predictions, actions, sentence):
-    threshold = 0.6
+    threshold = 0.8
     # Check if the most frequent recent prediction matches the current one
     if np.unique(predictions[-10:])[0] == np.argmax(res):
         confidence = res[np.argmax(res)]  # Get confidence for the predicted action
@@ -70,7 +71,7 @@ def run_real_time_recognition(config_file_path: str):
 
     # Initialize variables
     sequence, sentence, predictions = [], [], []
-    
+
     # Open webcam
     cap = cv2.VideoCapture(0)
     with mp_holistic.Holistic(min_detection_confidence=0.5, min_tracking_confidence=0.5) as holistic:

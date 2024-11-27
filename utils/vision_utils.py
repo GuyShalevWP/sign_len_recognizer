@@ -8,14 +8,24 @@ class VisionUtils:
         self.mp_holistic = mp.solutions.holistic
         self.mp_drawing = mp.solutions.drawing_utils
 
-    def mediapipe_detection(self,image, model):
-        """Perform mediapipe detection on an image."""
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB) # COLOR CONVERSION BGR 2 RGB
-        image.flags.writeable = False # Image is no longer writeable
-        results = model.process(image) # Make prediction
-        image.flags.writeable = True # Image is now writeable  
-        image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR) # COLOR COVERSION RGB 2 BGR
-        return image, results
+    def mediapipe_detection(self, image, model):
+        """
+        Prepare image for Mediapipe detection and process it.
+        """
+        # Convert BGR to RGB for Mediapipe
+        rgb_image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        rgb_image.flags.writeable = False
+        results = model.process(rgb_image)
+        return results  # Return just the results
+
+    def visualize_detection(self, image, results):
+        """
+        Visualize Mediapipe detection on the original image.
+        """
+        # Convert RGB to BGR for OpenCV visualization
+        bgr_image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+        self.draw_styled_landmarks(bgr_image, results)
+        return bgr_image
 
     def extract_keypoints(self, results):
         """Extract keypoints from mediapipe results."""
@@ -23,10 +33,6 @@ class VisionUtils:
         face = np.array([[res.x, res.y, res.z] for res in results.face_landmarks.landmark]).flatten() if results.face_landmarks else np.zeros(468 * 3)
         lh = np.array([[res.x, res.y, res.z] for res in results.left_hand_landmarks.landmark]).flatten() if results.left_hand_landmarks else np.zeros(21 * 3)
         rh = np.array([[res.x, res.y, res.z] for res in results.right_hand_landmarks.landmark]).flatten() if results.right_hand_landmarks else np.zeros(21 * 3)
-
-        hand_scaling_factor = 2.0
-        lh *= hand_scaling_factor
-        rh *= hand_scaling_factor
         return np.concatenate([pose, face, lh, rh])
 
     def draw_styled_landmarks(self, image, results) -> None:

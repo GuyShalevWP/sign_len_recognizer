@@ -32,18 +32,21 @@ def create_lstm_model(input_shape, num_classes):
         tf.keras.layers.LSTM(64, return_sequences=True, activation='relu'),
         tf.keras.layers.LSTM(128, return_sequences=True, activation='relu'),
         tf.keras.layers.LSTM(64, return_sequences=False, activation='relu'),
+        tf.keras.layers.BatchNormalization(),
         tf.keras.layers.Dense(64, activation='relu'),
+        tf.keras.layers.Dropout(0.3),
         tf.keras.layers.Dense(32, activation='relu'),
+        tf.keras.layers.Dropout(0.3),
         tf.keras.layers.Dense(num_classes, activation='softmax')
     ])
-    # optimizer = tf.keras.optimizers.Adam(learning_rate=0.0001)
-    model.compile(optimizer='Adam', loss='categorical_crossentropy', metrics=['accuracy'])
+    optimizer = tf.keras.optimizers.Adam(learning_rate=0.0001)
+    model.compile(optimizer=optimizer, loss='categorical_crossentropy', metrics=['accuracy'])
+    # model.compile(optimizer='Adam', loss='categorical_crossentropy', metrics=['accuracy'])
     model.summary()
     return model
 
 
 def train_model(landmarks_file_path, sign_dict, sequence_length=30):
-    
     # Preprocess Data |  shuffle=True, stratify=y,
     X, y = preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_length)
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, shuffle=True, stratify= y, random_state=42)
@@ -58,6 +61,7 @@ def train_model(landmarks_file_path, sign_dict, sequence_length=30):
         validation_data=(X_test, y_test),
         epochs=200,
         batch_size=32,
+        callbacks=[tf.keras.callbacks.EarlyStopping(patience=5, min_delta=0.001)]
     )
 
     # Evaluate on Test Data
