@@ -33,7 +33,7 @@ def preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_l
     y = tf.keras.utils.to_categorical(labels, num_classes=len(sign_dict)).astype(int) 
     return X, y
 
-def create_lstm_model(input_shape, num_classes):
+def create_model(input_shape, num_classes):
     model = tf.keras.models.Sequential([
         tf.keras.layers.Input(shape=input_shape),
         tf.keras.layers.Bidirectional(tf.keras.layers.LSTM(64, return_sequences=True, activation='relu')),
@@ -50,7 +50,6 @@ def create_lstm_model(input_shape, num_classes):
         loss='categorical_crossentropy', 
         metrics=['accuracy']
     )
-    model.summary()
     return model
 
 def add_noise(data, noise_factor=0.05):
@@ -58,7 +57,7 @@ def add_noise(data, noise_factor=0.05):
     return data + noise
 
 
-def train_model(model_file_path, landmarks_file_path, sign_dict, sequence_length=30):
+def train_model(checkpoint_path ,model_file_path, landmarks_file_path, sign_dict, sequence_length=30):
     # Preprocess Data
     X, y = preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_length)
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, shuffle=True, stratify= y, random_state=42)
@@ -68,7 +67,25 @@ def train_model(model_file_path, landmarks_file_path, sign_dict, sequence_length
 
     # Create Model
     input_shape = (X_train.shape[1], X_train.shape[2])
-    model = create_lstm_model(input_shape, num_classes=len(sign_dict))
+    model = create_model(input_shape, num_classes=len(sign_dict))
+    model.summary()
+
+    checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
+        filepath=os.path.join(checkpoint_path),  # Save the best model to a specified file
+        monitor='val_loss',  # Monitor validation loss
+        save_best_only=True,  # Save only when val_loss improves
+        mode='min',  # Mode to check for improvement
+        save_weights_only=False,  # Save the entire model (not just weights)
+        verbose=1  # Print message when saving model
+    )
+
+    # Early Stopping
+    early_stopping_callback = tf.keras.callbacks.EarlyStopping(
+        patience=5,
+        min_delta=0.001,
+        restore_best_weights=True,
+        verbose=0
+    )
 
     # Train Model
     history = model.fit(
@@ -76,7 +93,7 @@ def train_model(model_file_path, landmarks_file_path, sign_dict, sequence_length
         validation_data=(X_test, y_test),
         epochs=200,
         batch_size=32,
-        callbacks=[tf.keras.callbacks.EarlyStopping(patience=5, min_delta=0.001, restore_best_weights=True)]
+        callbacks=[checkpoint_callback, early_stopping_callback]
     )
 
     # Evaluate on Test Data

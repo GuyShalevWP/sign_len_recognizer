@@ -10,3 +10,5 @@ data/landmarks/
 
 module/test/youtubevid/model.keras
 module/test/youtubevid/MP_Data
+log/
+model/eng

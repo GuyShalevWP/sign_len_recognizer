@@ -1,7 +1,7 @@
 {
     "landmarks_file_path": "./data/landmarks/eng",
-    "model_file_path": "./model/eng/ready/sign_language_eng.keras",
-    "model_vers": "./model/eng/ready/sign_language_eng.keras",
+    "model_file_path": "./model/eng/final/sign_language_eng.keras",
+    "checkpoint_path": "./model/eng/checkpoint/sign_language_eng.keras",
     "example_image_path": "./media/sign_lan/eng/images",
     "sign_labels": {
         "0": "HELLO",
