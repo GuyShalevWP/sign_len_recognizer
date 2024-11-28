@@ -37,7 +37,6 @@ def process_frame(frame, holistic, config, sequence, sentence, predictions):
         res = model.predict(np.expand_dims(sequence, axis=0))[0]
         predictions.append(np.argmax(res))
         
-        print(f"predictions: {predictions}")
         predict(res ,predictions, actions, sentence)
 
         # Add subtitle

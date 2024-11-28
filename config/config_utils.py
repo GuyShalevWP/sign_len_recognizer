@@ -12,6 +12,7 @@ class Config:
     example_image_path: str
     landmarks_file_path: str
     model_file_path: str
+    model_vers: str
 
 class ConfigManager:
     def __init__(self, config_file_path: str) -> None:
@@ -33,7 +34,7 @@ class ConfigManager:
                 data = json.load(f)
 
             # Validate data structure
-            required_keys = {"sign_labels", "example_image_path", "landmarks_file_path", "model_file_path"}
+            required_keys = {"sign_labels", "example_image_path", "landmarks_file_path", "model_file_path","model_vers"}
             if not all(key in data for key in required_keys):
                 logger.error(f"Data must contain the keys: {required_keys}.")
                 raise ValueError(f"Data must contain the keys: {required_keys}.")
@@ -46,7 +47,8 @@ class ConfigManager:
                 sign_dict=sign_dict,
                 example_image_path=data["example_image_path"],
                 landmarks_file_path=data["landmarks_file_path"],
-                model_file_path=data["model_file_path"]
+                model_file_path=data["model_file_path"],
+                model_vers=data["model_vers"]
             )
         except (FileNotFoundError, json.JSONDecodeError) as e:
             logger.warning(f"Couldn't load configuration file")

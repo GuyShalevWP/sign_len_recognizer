@@ -16,9 +16,9 @@ def main():
     # collect_keypoints_cam('config\eng\labels_eng.json')
 
     # module.add_sign()
-    # module.add_sign('./config/eng/labels_eng.json')
+    module.add_sign('./config/eng/labels_eng.json')
     # module.add_sign('./config/heb/labels_heb.json')
-    run_real_time_recognition('./config/eng/labels_eng.json')
+    # run_real_time_recognition('./config/eng/labels_eng.json')
 
 
 

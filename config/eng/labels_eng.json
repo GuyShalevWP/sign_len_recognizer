@@ -1,12 +1,14 @@
 {
     "landmarks_file_path": "./data/landmarks/eng",
-    "model_file_path": "./model/eng/sign_language.keras",
+    "model_file_path": "./model/eng/ready/sign_language_eng.keras",
+    "model_vers": "./model/eng/ready/sign_language_eng.keras",
     "example_image_path": "./media/sign_lan/eng/images",
     "sign_labels": {
         "0": "HELLO",
         "1": "THANK YOU",
         "2": "A",
         "3": "GOODBYE",
-        "4": "C"
+        "4": "C",
+        "5": "GOOD BYE"
     }
 }
