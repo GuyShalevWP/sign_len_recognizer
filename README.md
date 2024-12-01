@@ -2,5 +2,4 @@
 
 ## TODOS:
 
--   add wait time for the subtitles
--   change path for the log
+-   make letters array to make words from letters

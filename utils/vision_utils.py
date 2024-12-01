@@ -1,42 +1,113 @@
+"""A utility class for Mediapipe detection and styled landmark drawing."""
+
 import cv2
 import mediapipe as mp
 import numpy as np
 
+from utils.logging_utils import setup_logger
+
 class VisionUtils:
-    """A utility class for Mediapipe detection and styled landmark drawing."""
-    def __init__(self):
+    def __init__(self) -> None:
+        """Initialize the VisionUtils class with Mediapipe and logging utilities."""
+        self.logger = setup_logger(name=__name__)
+
         self.mp_holistic = mp.solutions.holistic
         self.mp_drawing = mp.solutions.drawing_utils
 
-    def mediapipe_detection(self, image, model):
+    def mediapipe_detection(self, image: np.ndarray, model) -> object | None:
         """
         Prepare image for Mediapipe detection and process it.
-        """
-        # Convert BGR to RGB for Mediapipe
-        rgb_image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        rgb_image.flags.writeable = False
-        results = model.process(rgb_image)
-        return results  # Return just the results
 
-    def visualize_detection(self, image, results):
+        Parameters
+        ----------
+        image: The input image in BGR format to be processed by Mediapipe.
+        model: The Mediapipe holistic model instance to process the image.
+
+        Returns
+        ----------
+        The processed results from Mediapipe.
         """
-        Visualize Mediapipe detection on the original image.
+        try:
+            self.logger.debug("Starting Mediapipe detection.")
+            # Convert BGR to RGB for Mediapipe
+            rgb_image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            rgb_image.flags.writeable = False
+            results = model.process(rgb_image)
+            return results
+        except Exception as e:
+            self.logger.error(f"Error during Mediapipe detection: {e}")
+            return None
+
+    def visualize_detection(self, image: np.ndarray, results: object | None) -> np.ndarray:
+        """
+        Visualize Mediapipe detection results on the input image.
+
+        Parameters
+        ----------
+        image: The input image in RGB format to overlay detection results.
+        results: The detection results to be visualized on the image.
+
+        Returns
+        ----------
+        The image with landmarks drawn in BGR format, or the original image if results are None.
         """
         # Convert RGB to BGR for OpenCV visualization
-        bgr_image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
-        self.draw_styled_landmarks(bgr_image, results)
-        return bgr_image
+        if results is None:
+            self.logger.warning("Cannot visualize detection: No results provided.")
+            return image
+        
+        try:
+            self.logger.debug("Starting visualization of detection results.")
+            # Convert RGB to BGR for OpenCV visualization
+            bgr_image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+            self.draw_styled_landmarks(bgr_image, results)
+            return bgr_image
+        except Exception as e:
+            self.logger.error(f"Error during visualization: {e}")
+            return image
 
-    def extract_keypoints(self, results):
-        """Extract keypoints from mediapipe results."""
-        pose = np.array([[res.x, res.y, res.z, res.visibility] for res in results.pose_landmarks.landmark]).flatten() if results.pose_landmarks else np.zeros(33 * 4)
-        face = np.array([[res.x, res.y, res.z] for res in results.face_landmarks.landmark]).flatten() if results.face_landmarks else np.zeros(468 * 3)
-        lh = np.array([[res.x, res.y, res.z] for res in results.left_hand_landmarks.landmark]).flatten() if results.left_hand_landmarks else np.zeros(21 * 3)
-        rh = np.array([[res.x, res.y, res.z] for res in results.right_hand_landmarks.landmark]).flatten() if results.right_hand_landmarks else np.zeros(21 * 3)
+    def extract_keypoints(self, results: object | None) -> np.ndarray:
+        """
+        Extract keypoints from Mediapipe detection results.
+
+        Parameters
+        ----------
+        results: The Mediapipe detection results containing pose, face, and hand landmarks.
+
+        Returns
+        ----------
+        A flattened array of concatenated keypoints for pose, face, left hand, and right hand.
+        If no landmarks are detected, returns a zero-filled array.
+        """
+        pose = np.array(
+            [[res.x, res.y, res.z, res.visibility] for res in results.pose_landmarks.landmark]
+        ).flatten() if results.pose_landmarks else np.zeros(33 * 4)
+
+        face = np.array(
+            [[res.x, res.y, res.z] for res in results.face_landmarks.landmark]
+        ).flatten() if results.face_landmarks else np.zeros(468 * 3)
+
+        lh = np.array(
+            [[res.x, res.y, res.z] for res in results.left_hand_landmarks.landmark]
+        ).flatten() if results.left_hand_landmarks else np.zeros(21 * 3)
+
+        rh = np.array(
+            [[res.x, res.y, res.z] for res in results.right_hand_landmarks.landmark]
+        ).flatten() if results.right_hand_landmarks else np.zeros(21 * 3)
+
         return np.concatenate([pose, face, lh, rh])
 
-    def draw_styled_landmarks(self, image, results) -> None:
-        """Draw styled landmarks on an image."""
+    def draw_styled_landmarks(self, image: np.ndarray, results: object) -> None:
+        """
+        Draw styled landmarks on the input image based on detection results.
+
+        Parameters
+        ----------
+        image: The input image in BGR format to draw the landmarks on.
+        results: The Mediapipe detection results containing pose, face, and hand landmarks.
+
+        This method updates the input image in place with the drawn landmarks.
+        """
         styles = {
             "face": [(80, 110, 10), (80, 256, 121)],
             "pose": [(80, 22, 10), (80, 44, 121)],
