@@ -149,8 +149,8 @@ class SignRecognition:
         ----------
         The predicted action as a string, or None if no action is confidently predicted.
         """
-        threshold: float = 0.6
-        high_confidence_threshold: float = 0.8
+        threshold: float = 0.7
+        high_confidence_threshold: float = 0.9
 
         # High-confidence immediate recognition
         if np.max(res) > high_confidence_threshold:

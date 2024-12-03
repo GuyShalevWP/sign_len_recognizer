@@ -8,6 +8,7 @@ logger = setup_logger(__name__)
 
 @dataclass
 class Config:
+    rtl: bool
     sign_dict: dict[int, str]
     example_image_path: str
     landmarks_file_path: str
@@ -31,24 +32,26 @@ class ConfigManager:
         """
         try:
             with open(self.json_file_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
+                settings = json.load(f)
 
-            # Validate data structure
+            # Validate settings structure
             required_keys = {"sign_labels", "example_image_path", "landmarks_file_path", "model_file_path","checkpoint_path"}
-            if not all(key in data for key in required_keys):
+            if not all(key in settings for key in required_keys):
                 logger.error(f"Data must contain the keys: {required_keys}.")
                 raise ValueError(f"Data must contain the keys: {required_keys}.")
 
             # Parse the sign_labels into a dictionary of integers to values
-            sign_dict = {int(k): str(v) for k, v in data["sign_labels"].items()}
+            sign_dict = {int(k): str(v) for k, v in settings["sign_labels"].items()}
 
+            rtl = settings.get("rtl", False)
             # Return a Config object
             return Config(
+                language=rtl,
                 sign_dict=sign_dict,
-                example_image_path=data["example_image_path"],
-                landmarks_file_path=data["landmarks_file_path"],
-                model_file_path=data["model_file_path"],
-                checkpoint_path=data["checkpoint_path"]
+                example_image_path=settings["example_image_path"],
+                landmarks_file_path=settings["landmarks_file_path"],
+                model_file_path=settings["model_file_path"],
+                checkpoint_path=settings["checkpoint_path"]
             )
         except (FileNotFoundError, json.JSONDecodeError) as e:
             logger.warning(f"Couldn't load configuration file")
@@ -62,16 +65,16 @@ class ConfigManager:
         :param sign_dict: The updated dictionary of labels to save.
         """
         try:
-            # Load existing data from JSON file
+            # Load existing settings from JSON file
             with open(self.json_file_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
+                settings = json.load(f)
 
             # Update the sign_labels with a simplified format
-            data["sign_labels"] = {str(k): v for k, v in sign_dict.items()}
+            settings["sign_labels"] = {str(k): v for k, v in sign_dict.items()}
 
-            # Save updated data back to the JSON file
+            # Save updated sign_labels back to the JSON file
             with open(self.json_file_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=4)
+                json.dump(settings, f, ensure_ascii=False, indent=4)
 
             logger.info(f"A new sign has neen registered to {self.json_file_path}.")
         except (UnicodeEncodeError, IOError) as e:

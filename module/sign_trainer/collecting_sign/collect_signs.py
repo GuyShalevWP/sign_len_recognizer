@@ -7,127 +7,94 @@ from utils.logging_utils import setup_logger
 from utils.vision_utils import VisionUtils
 from utils.examples_utils import ExampleManager
 
-
 logger = setup_logger(__name__)
 
-def countdown_timer(cap, text="Starting in"):
-    """
-    Displays a countdown (3, 2, 1) on the video feed without freezing it.
-    """
-    for i in range(3, 0, -1):
-        start_time = cv2.getTickCount()  # Track start time for countdown duration
-        while True:
-            ret, frame = cap.read()
-            if not ret:
-                logger.error("Unable to read frame from webcam.")
-                return
+class SignCollector:
+    def __init__(self, landmarks_file_path: str, example_image_path: str):
+        self.landmarks_file_path = landmarks_file_path
+        self.example_image_path = example_image_path
+        self.vision = VisionUtils()
+        self.mp_holistic = mp.solutions.holistic
+        self.example_manager = ExampleManager()
+        self.running = False
 
-            # Display countdown text
-            cv2.putText(frame, f'{text} {i}', (200, 200),
-                        cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 255, 0), 4, cv2.LINE_AA)
-            cv2.imshow('OpenCV Feed', frame)
+    def load_example_image(self, label_name: str):
+        """
+        Load the example image for overlaying during keypoint collection.
+        """
+        return self.example_manager.load_example_image(label_name, self.example_image_path)
 
-            # Break after approximately 1 second
-            elapsed_time = (cv2.getTickCount() - start_time) / cv2.getTickFrequency()
-            if elapsed_time >= 1:
-                break
+    def countdown_timer(self, seconds: int, on_update):
+        """
+        Executes a countdown for the specified duration and calls `on_update` with the remaining seconds.
+        """
+        for i in range(seconds, 0, -1):
+            on_update(i)  # Notify GUI with the remaining time
+            cv2.waitKey(1000)
 
-            # Exit early if 'q' is pressed
-            if cv2.waitKey(1) & 0xFF == ord('q'):
-                cap.release()
-                cv2.destroyAllWindows()
-                exit()
+    def collect_keypoints(self, label_name: str, on_update_frame):
+        """
+        Core logic for collecting keypoints from the webcam.
+        Calls `on_update_frame` to notify the GUI with each updated frame.
+        """
+        landmarks_dir = os.path.join(self.landmarks_file_path, label_name)
+        num_sequences = 30  # Number of sequences per action
+        sequence_length = 30  # Frames per sequence
 
-def collect_keypoints_cam(label_name: str, example_image_path: str, landmarks_file_path: str):
-    vision = VisionUtils()
-    mp_holistic = mp.solutions.holistic
+        # Create required folders
+        os.makedirs(landmarks_dir, exist_ok=True)
 
-    landmarks_dir = os.path.join(landmarks_file_path)  # Path for exported data, numpy arrays
-    num_sequences = 30  # Number of sequences per action
-    sequence_length = 30  # Frames per sequence
+        # Open the webcam
+        cap = cv2.VideoCapture(0)
+        if not cap.isOpened():
+            logger.error("Unable to access the webcam.")
+            return
 
-    # Create required folders
-    os.makedirs(landmarks_dir, exist_ok=True)
+        example_image = self.load_example_image(label_name)
 
-    cp = ExampleManager()
-    example_image = cp.load_example_image(label_name, example_image_path)
-
-    # Open the webcam
-    cap = cv2.VideoCapture(0)
-    if not cap.isOpened():
-        logger.error("Unable to access the webcam.")
-        return
-
-    with mp_holistic.Holistic(min_detection_confidence=0.3, min_tracking_confidence=0.3) as holistic:
-        # Prompt the user to press SPACE before starting
-        while True:
-            ret, frame = cap.read()
-            if not ret:
-                logger.error("Unable to read frame from webcam.")
-                break
-
-            # Display prompt to start recording
-            cv2.putText(frame, 'Press SPACE to start recording', (50, 50),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 255), 2, cv2.LINE_AA)
-            cv2.imshow('OpenCV Feed', frame)
-
-            # Check if "space" is pressed
-            if cv2.waitKey(1) & 0xFF == ord(' '):
-                break
-
-        countdown_timer(cap, text="Starting in")
-
-        # Start collecting sequences
-        for sequence in range(1, num_sequences + 1):  # Loop through sequences
-            sequence_dir = os.path.join(landmarks_dir, label_name, str(sequence))
-            try:
-                os.makedirs(sequence_dir, exist_ok=True)
-            except OSError as e:
-                logger.error(f"Error creating directory {sequence_dir}: {e}")
-                break
-
-            for frame_num in range(sequence_length):  # Loop through frames in a sequence
-                ret, frame = cap.read()  # Capture a frame
-                if not ret:
-                    logger.error("Unable to read frame from webcam.")
+        with self.mp_holistic.Holistic(min_detection_confidence=0.3, min_tracking_confidence=0.3) as holistic:
+            self.running = True
+            for sequence in range(1, num_sequences + 1):  # Loop through sequences
+                if not self.running:
                     break
 
-                # Perform Mediapipe detection
-                results = vision.mediapipe_detection(frame, holistic)
+                sequence_dir = os.path.join(landmarks_dir, str(sequence))
+                os.makedirs(sequence_dir, exist_ok=True)
 
-                # Visualize landmarks on the frame if needed
-                frame_with_landmarks = vision.visualize_detection(frame, results)
+                for frame_num in range(sequence_length):  # Loop through frames in a sequence
+                    ret, frame = cap.read()  # Capture a frame
+                    if not ret or not self.running:
+                        logger.error("Unable to read frame from webcam.")
+                        self.running = False
+                        break
 
-                # Draw landmarks on the frame
-                vision.draw_styled_landmarks(frame_with_landmarks, results)
+                    # Perform Mediapipe detection
+                    results = self.vision.mediapipe_detection(frame, holistic)
 
-                # Overlay the example image
-                cp.overlay_example_sign(frame_with_landmarks, example_image)
+                    # Visualize landmarks on the frame
+                    frame_with_landmarks = self.vision.visualize_detection(frame, results)
+                    self.vision.draw_styled_landmarks(frame_with_landmarks, results)
 
-                # Display collection progress
-                if frame_num == 0:
-                    cv2.putText(frame_with_landmarks, 'STARTING COLLECTION', (120, 200),
-                                cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 4, cv2.LINE_AA)
-                cv2.putText(frame_with_landmarks, f'Collecting frames for {label_name} Video Number {sequence}', (15, 12),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1, cv2.LINE_AA)
-                cv2.imshow('OpenCV Feed', frame_with_landmarks)
+                    # Overlay the example image
+                    self.example_manager.overlay_example_sign(frame_with_landmarks, example_image)
 
-                # Extract and save keypoints
-                keypoints = vision.extract_keypoints(results)
-                npy_path = os.path.join(sequence_dir, f"{frame_num}.npy")
-                np.save(npy_path, np.array(keypoints))
+                    # Notify GUI with the updated frame
+                    on_update_frame(frame_with_landmarks, sequence, frame_num)
 
-                # Break if 'q' is pressed
-                if cv2.waitKey(10) & 0xFF == ord('q'):
-                    cap.release()
-                    cv2.destroyAllWindows()
-                    return
+                    # Extract and save keypoints
+                    keypoints = self.vision.extract_keypoints(results)
+                    npy_path = os.path.join(sequence_dir, f"{frame_num}.npy")
+                    np.save(npy_path, np.array(keypoints))
 
-            # Countdown before starting the next sequence
-            if sequence < num_sequences:
-                countdown_timer(cap, text="Next sequence in")
+                    # Exit condition for stopping the collection
+                    if cv2.waitKey(10) & 0xFF == ord('q'):
+                        self.running = False
+                        break
 
-    # Release resources
-    cap.release()
-    cv2.destroyAllWindows()
+        cap.release()
 
+    def stop(self):
+        """
+        Stops the keypoint collection process.
+        """
+        self.running = False
