@@ -19,7 +19,12 @@ def add_sign(config_file_path: str) -> None:
     """
     config_manager = ConfigManager(config_file_path)
     config: Config = config_manager.load_config()
-
+    # train_model(
+    #             checkpoint_path=config.checkpoint_path,
+    #             model_file_path=config.model_file_path,
+    #             landmarks_file_path=config.landmarks_file_path,
+    #             sign_dict=config.sign_dict
+    #         )
     while True:
         label_input = input("Enter the letter, number, or word to train (or type 'exit' to quit): ").strip().upper()
         if label_input == "EXIT":

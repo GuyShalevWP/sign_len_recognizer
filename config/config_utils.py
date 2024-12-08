@@ -46,7 +46,7 @@ class ConfigManager:
             rtl = settings.get("rtl", False)
             # Return a Config object
             return Config(
-                language=rtl,
+                rtl=rtl,
                 sign_dict=sign_dict,
                 example_image_path=settings["example_image_path"],
                 landmarks_file_path=settings["landmarks_file_path"],

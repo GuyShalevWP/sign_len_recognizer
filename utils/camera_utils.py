@@ -11,10 +11,6 @@ class CameraHandler:
         Parameters
         ----------
         device_index: The index of the camera to use (default is 0).
-
-        Raises
-        ----------
-        RuntimeError: If the camera cannot be opened.
         """
         self.logger = setup_logger(name=__name__)
         self.device_index: int = device_index
@@ -31,15 +27,12 @@ class CameraHandler:
         Capture a frame from the camera.
         Returns:
             frame (numpy.ndarray): The captured frame.
-        Raises:
-            RuntimeError: If a frame cannot be captured.
         """
         ret, frame = self.cap.read()
         if not ret:
             error_message = "Failed to capture frame from the camera. Check the camera connection."
             self.logger.error(error_message)
             raise RuntimeError(error_message)
-        self.logger.debug("Captured a frame successfully.")
         return frame
 
     def release(self) -> None:

@@ -1,0 +1,8 @@
+{
+    "rtl": true,
+    "landmarks_file_path": "./data/landmarks/heb",
+    "model_file_path": "./model/heb/sign_language_model_heb.keras",
+    "checkpoint_path": "./model/eng/checkpoint/sign_language_heb.keras",
+    "example_image_path": "./media/sign_lan/heb/images",
+    "sign_labels": {}
+}

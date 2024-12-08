@@ -1,0 +1,247 @@
+{
+    "landmarks_file_path": "./data/landmarks/eng/landmarks_setdata.h5",
+    "model_file_path": "./model/eng/sign_language_model.keras",
+    "example_image_path": "./media/sign_lan/eng/images",
+    "sign_labels": {
+        "0": {
+            "val": "0",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "1": {
+            "val": "1",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "2": {
+            "val": "2",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "3": {
+            "val": "3",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "4": {
+            "val": "4",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "5": {
+            "val": "5",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "6": {
+            "val": "6",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "7": {
+            "val": "7",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "8": {
+            "val": "8",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "9": {
+            "val": "9",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "10": {
+            "val": "10",
+            "type": "dyn",
+            "requires_expression": false,
+            "requires_bposition": true
+        },
+        "11": {
+            "val": "A",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "12": {
+            "val": "B",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "13": {
+            "val": "C",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "14": {
+            "val": "D",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "15": {
+            "val": "E",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "16": {
+            "val": "F",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "17": {
+            "val": "G",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "18": {
+            "val": "H",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "19": {
+            "val": "I",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "20": {
+            "val": "J",
+            "type": "dyn",
+            "requires_expression": false,
+            "requires_bposition": true
+        },
+        "21": {
+            "val": "K",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "22": {
+            "val": "L",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "23": {
+            "val": "M",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "24": {
+            "val": "N",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "25": {
+            "val": "O",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "26": {
+            "val": "P",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "27": {
+            "val": "Q",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "28": {
+            "val": "R",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "29": {
+            "val": "S",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "30": {
+            "val": "T",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "31": {
+            "val": "U",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "32": {
+            "val": "V",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "33": {
+            "val": "W",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "34": {
+            "val": "X",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "35": {
+            "val": "Y",
+            "type": "st",
+            "requires_expression": false,
+            "requires_bposition": false
+        },
+        "36": {
+            "val": "Z",
+            "type": "dyn",
+            "requires_expression": false,
+            "requires_bposition": true
+        },
+        "37": {
+            "val": "BOB",
+            "type": "dyn",
+            "requires_expression": true,
+            "requires_bposition": true
+        },
+        "38": {
+            "val": "BOBE",
+            "type": "dyn",
+            "requires_expression": false,
+            "requires_bposition": true
+        },
+        "39": {
+            "val": "BOOK",
+            "type": "dyn",
+            "requires_expression": false,
+            "requires_bposition": false
+        }
+    }
+}

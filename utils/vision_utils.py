@@ -14,6 +14,24 @@ class VisionUtils:
         self.mp_holistic = mp.solutions.holistic
         self.mp_drawing = mp.solutions.drawing_utils
 
+    def get_holistic_model(self, min_detection_confidence=0.5, min_tracking_confidence=0.5):
+        """
+        Initializes and returns a Mediapipe holistic model instance.
+
+        Parameters
+        ----------
+        min_detection_confidence: Minimum confidence value ([0.0, 1.0]) for detection to be considered successful.
+        min_tracking_confidence: Minimum confidence value ([0.0, 1.0]) for tracking to be considered successful.
+
+        Returns
+        ----------
+        A Mediapipe holistic model instance.
+        """
+        return self.mp_holistic.Holistic(
+            min_detection_confidence=min_detection_confidence,
+            min_tracking_confidence=min_tracking_confidence
+        )    
+
     def mediapipe_detection(self, image: np.ndarray, model) -> object | None:
         """
         Prepare image for Mediapipe detection and process it.
