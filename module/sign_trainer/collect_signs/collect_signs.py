@@ -1,5 +1,5 @@
 from __future__ import annotations
-import os
+from pathlib import Path
 import numpy as np
 from PySide6.QtCore import QTimer
 from typing import TYPE_CHECKING
@@ -29,13 +29,13 @@ class CollectSignsHandler:
         """
         self.window = window
 
-    def collect_keypoints(self, results) -> None:
+    def collect_keypoints(self, results: object) -> None:
         """
         Collect keypoints from the current frame and save them.
 
         Parameters
         ----------
-        results : Any
+        results : 
             The results object returned by MediaPipe containing landmark detection data.
             This is typically a MediaPipe `Holistic` results object.
 
@@ -46,16 +46,12 @@ class CollectSignsHandler:
         - If a sequence is completed, either start the countdown for the next sequence 
           or finalize data collection if all sequences are done.
         """
-        sequence_dir = os.path.join(
-            self.window.landmarks_dir, 
-            self.window.current_label_name, 
-            str(self.window.sequence_counter)
-        )
-        os.makedirs(sequence_dir, exist_ok=True)
+        sequence_dir = Path(self.window.landmarks_dir) / self.window.current_label_name / str(self.window.sequence_counter)
+        sequence_dir.mkdir(parents=True, exist_ok=True)
 
         # Extract and save keypoints
         keypoints = self.window.vision.extract_keypoints(results)
-        npy_path = os.path.join(sequence_dir, f"{self.window.frame_counter}.npy")
+        npy_path = sequence_dir / f"{self.window.frame_counter}.npy"
         np.save(npy_path, np.array(keypoints))
 
         self.window.frame_counter += 1

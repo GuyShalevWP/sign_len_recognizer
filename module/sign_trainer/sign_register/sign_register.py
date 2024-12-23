@@ -1,8 +1,10 @@
 from __future__ import annotations
-from PySide6.QtWidgets import QMessageBox
 from typing import TYPE_CHECKING
-from utils.logging_utils import setup_logger
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox, QProgressDialog
+
 from module.sign_trainer.train_model.model_trainer import train_model
+from utils.logging_utils import setup_logger
 from utils.examples_utils import ExampleManager
 
 if TYPE_CHECKING:
@@ -93,17 +95,40 @@ class SignRegisterHandler:
             self.window.sequence_counter = 0
             self.window.frame_counter = 0
         else:
-            self.window.config_manager.save_labels(self.window.config.sign_dict)
-            self.window.show_instructions("Please wait while the model is training...")
+            self.start_training()
+
+    def start_training(self) -> None:
+        """
+        Start the training process and show a progress dialog to the user.
+        """
+        progress_dialog = QProgressDialog("Please wait, training the model...", "Cancel", 0, 100, self.window)
+        progress_dialog.setWindowModality(Qt.WindowModal)
+        progress_dialog.setWindowTitle("Training Model")
+        progress_dialog.setMinimumDuration(0)
+        progress_dialog.setValue(0)
+
+        def update_progress(percentage: int):
+            """
+            Callback to update the progress bar in the dialog.
+            """
+            progress_dialog.setValue(percentage)
+            if percentage >= 100:
+                progress_dialog.close()
+
+        # Run the training process with a progress callback
+        try:
             train_model(
                 checkpoint_path=self.window.config.checkpoint_path,
                 model_file_path=self.window.config.model_file_path,
                 landmarks_file_path=self.window.config.landmarks_file_path,
-                sign_dict=self.window.config.sign_dict
+                sign_dict=self.window.config.sign_dict,
+                progress_callback=update_progress  # Assuming `train_model` supports progress callbacks
             )
-            self.window.show_instructions("Training completed. Ready for next action.")
-            QMessageBox.information(self.window, "Training Completed", "Training completed.")
-            self.window.sign_input.setText("")
+            QMessageBox.information(self.window, "Training Completed", "Model training completed successfully.")
+        except Exception as e:
+            logger.error(f"Error during training: {e}")
+            QMessageBox.critical(self.window, "Training Error", f"An error occurred: {e}")
+        finally:
             self.window.show_instructions("Enter the sign you want to train and click 'Add Sign'")
             self.window.add_sign_btn.setEnabled(True)
             self.window.current_label_name = None

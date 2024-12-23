@@ -1,12 +1,14 @@
-import os
+from pathlib import Path
 import numpy as np
 import tensorflow as tf
 from sklearn.model_selection import train_test_split
+from typing import Callable, Optional
+
 from utils.logging_utils import setup_logger
 
 logger = setup_logger(__name__)
 
-def preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_length):
+def preprocess_data_and_create_labels(landmarks_file_path: str, sign_dict: dict[int, str], sequence_length: int) -> tuple[np.ndarray, np.ndarray]:
     """
     Preprocess data by loading sequences and their corresponding labels.
 
@@ -14,7 +16,7 @@ def preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_l
     ----------
     landmarks_file_path : str
         Path to the directory containing landmarks data.
-    sign_dict : dict
+    sign_dict : Dict[int, str]
         A dictionary mapping label IDs to sign names.
     sequence_length : int
         The length of each sequence (number of frames per sign).
@@ -34,22 +36,23 @@ def preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_l
     sequences, labels = [], []
 
     for label_id, sign in sign_dict.items():
-        sign_path = os.path.join(landmarks_file_path, sign)
-        if not os.path.exists(sign_path):
+        sign_path = Path(landmarks_file_path) / sign
+        if not sign_path.exists():
             logger.warning(f"Sign path not found: {sign_path}. Skipping this sign.")
             continue
 
         try:
-            sequences_in_path = sorted(int(seq) for seq in os.listdir(sign_path) if seq.isdigit())
+            sequences_in_path = sorted(int(seq) for seq in sign_path.iterdir() if seq.is_dir() and seq.name.isdigit())
         except ValueError:
             logger.warning(f"Non-numeric sequence folder detected in {sign_path}. Skipping.")
             continue
 
         for sequence in sequences_in_path:
+            sequence_path = sign_path / str(sequence)
             window = []
             for frame_num in range(sequence_length):
-                frame_path = os.path.join(sign_path, str(sequence), f"{frame_num}.npy")
-                if not os.path.exists(frame_path):
+                frame_path = sequence_path / f"{frame_num}.npy"
+                if not frame_path.exists():
                     logger.warning(f"Frame {frame_path} not found. Skipping this sequence.")
                     window = []
                     break
@@ -63,13 +66,13 @@ def preprocess_data_and_create_labels(landmarks_file_path, sign_dict, sequence_l
     y = tf.keras.utils.to_categorical(labels, num_classes=len(sign_dict)).astype(int)
     return X, y
 
-def create_model(input_shape, num_classes):
+def create_model(input_shape: tuple[int, int], num_classes: int) -> tf.keras.Model:
     """
     Create and compile the LSTM-based model for sign recognition.
 
     Parameters
     ----------
-    input_shape : tuple
+    input_shape : Tuple[int, int]
         The shape of the input data (sequence_length, keypoints_dim).
     num_classes : int
         The number of classes (signs) to predict.
@@ -97,7 +100,7 @@ def create_model(input_shape, num_classes):
     )
     return model
 
-def add_noise(data, noise_factor=0.05):
+def add_noise(data: np.ndarray, noise_factor: float = 0.05) -> np.ndarray:
     """
     Add Gaussian noise to the data for augmentation.
 
@@ -116,7 +119,14 @@ def add_noise(data, noise_factor=0.05):
     noise = noise_factor * np.random.normal(size=data.shape)
     return data + noise
 
-def train_model(checkpoint_path, model_file_path, landmarks_file_path, sign_dict, sequence_length=30):
+def train_model(
+    checkpoint_path: str,
+    model_file_path: str,
+    landmarks_file_path: str,
+    sign_dict: dict[int, str],
+    sequence_length: int = 30,
+    progress_callback: Callable[[int], None] | None = None
+) -> tuple[tf.keras.Model, tf.keras.callbacks.History]:
     """
     Train the model using the provided dataset, sign dictionary, and configuration.
 
@@ -128,10 +138,12 @@ def train_model(checkpoint_path, model_file_path, landmarks_file_path, sign_dict
         The path to save the trained model.
     landmarks_file_path : str
         The path to the directory containing landmark data.
-    sign_dict : dict
+    sign_dict : Dict[int, str]
         Dictionary mapping integer label IDs to sign names.
     sequence_length : int, optional
         The number of frames per sequence, by default 30.
+    progress_callback : Callable[[int], None] | None
+        A callback function to report training progress as a percentage.
 
     Returns
     -------
@@ -142,9 +154,7 @@ def train_model(checkpoint_path, model_file_path, landmarks_file_path, sign_dict
 
     Notes
     -----
-    The user will not see real-time training progress (verbose=0).
-    Instead, a "please wait" message can be logged or displayed via other means.
-    The results, including test loss and accuracy, are logged to logger.
+    If a progress_callback is provided, the training progress is reported as a percentage.
     """
     logger.info("Preparing to train model, please wait...")
 
@@ -158,17 +168,19 @@ def train_model(checkpoint_path, model_file_path, landmarks_file_path, sign_dict
     # Create and summarize Model
     input_shape = (X_train.shape[1], X_train.shape[2])
     model = create_model(input_shape, num_classes=len(sign_dict))
-    # No direct printing to user, logs only
-    model.summary(print_fn=lambda x: logger.info(x)) 
+    model.summary(print_fn=lambda x: logger.info(x))
+
+    # Total number of batches for training
+    total_batches = (len(X_train_noisy) // 32 + (len(X_train_noisy) % 32 > 0)) * 200  # 200 epochs, batch size 32
 
     # Callbacks
     checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
-        filepath=os.path.join(checkpoint_path),
+        filepath=str(Path(checkpoint_path)),  # Convert Path to str
         monitor='val_loss',
         save_best_only=True,
         mode='min',
         save_weights_only=False,
-        verbose=0  # No stdout messages
+        verbose=0
     )
 
     early_stopping_callback = tf.keras.callbacks.EarlyStopping(
@@ -178,13 +190,28 @@ def train_model(checkpoint_path, model_file_path, landmarks_file_path, sign_dict
         verbose=0
     )
 
-    # Train Model (no progress shown to user)
+    class ProgressCallback(tf.keras.callbacks.Callback):
+        def __init__(self, total_batches: int, progress_callback: Callable[[int], None] | None = None):
+            super().__init__()
+            self.total_batches = total_batches
+            self.current_batch = 0
+            self.progress_callback = progress_callback
+
+        def on_train_batch_end(self, batch: int, logs: dict[str, float] | None = None):
+            self.current_batch += 1
+            progress = int((self.current_batch / self.total_batches) * 100)
+            if self.progress_callback:
+                self.progress_callback(progress)
+
+    progress_callback_instance = ProgressCallback(total_batches, progress_callback)
+
+    # Train Model
     history = model.fit(
         X_train_noisy, y_train,
         validation_data=(X_test, y_test),
         epochs=200,
         batch_size=32,
-        callbacks=[checkpoint_callback, early_stopping_callback],
+        callbacks=[checkpoint_callback, early_stopping_callback, progress_callback_instance],
         verbose=0  # Disable training progress output
     )
 
@@ -193,6 +220,6 @@ def train_model(checkpoint_path, model_file_path, landmarks_file_path, sign_dict
     logger.info(f"Test Loss: {test_loss:.2f}, Test Accuracy: {test_accuracy * 100:.2f}%")
 
     # Save final model
-    model.save(model_file_path)
+    model.save(str(Path(model_file_path)))  # Convert Path to str
 
     return model, history
