@@ -1,4 +1,4 @@
-# GUI/sign_trainer/main_window.py
+# GUI/sign_trainer/st_main_window.py
 
 from __future__ import annotations
 import sys
@@ -9,12 +9,13 @@ from PySide6.QtCore import Qt
 
 from config.config_utils import ConfigManager, Config
 from utils.logging_utils import setup_logger
+
+# Import our stage widgets
 from .stages.st_input import Stage1InputWidget
 from .stages.st_options import Stage2OptionsWidget
 from .stages.st_camera import Stage3CameraWidget
 
 logger = setup_logger(__name__)
-
 
 class SignTrainerMainWindow(QMainWindow):
     """
@@ -35,20 +36,21 @@ class SignTrainerMainWindow(QMainWindow):
         else:
             self.setLayoutDirection(Qt.LeftToRight)
 
-        # Create a central widget with a layout
+        # Central widget & layout
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         layout = QVBoxLayout(central_widget)
 
-        # Create a QStackedWidget to hold different stages
+        # The QStackedWidget will host our three stages
         self.stacked_widget = QStackedWidget()
         layout.addWidget(self.stacked_widget)
 
-        # Create and add each stage widget
+        # Create each stage widget, passing 'self' so they can navigate
         self.stage1_input = Stage1InputWidget(self)
         self.stage2_options = Stage2OptionsWidget(self)
         self.stage3_camera = Stage3CameraWidget(self)
 
+        # Add them to the stack
         self.stacked_widget.addWidget(self.stage1_input)   # index 0
         self.stacked_widget.addWidget(self.stage2_options) # index 1
         self.stacked_widget.addWidget(self.stage3_camera)  # index 2
@@ -60,7 +62,7 @@ class SignTrainerMainWindow(QMainWindow):
         self.resize(800, 600)
 
     #
-    # Public methods to navigate stages
+    # Public methods to navigate between stages
     #
     def go_to_stage1(self):
         """Show the stage 1 widget."""

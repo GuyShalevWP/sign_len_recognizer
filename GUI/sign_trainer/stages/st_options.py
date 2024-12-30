@@ -1,4 +1,4 @@
-# GUI/sign_trainer/stage2_options.py
+# GUI/sign_trainer/stages/st_options.py
 
 from __future__ import annotations
 from typing import TYPE_CHECKING
@@ -24,28 +24,37 @@ class Stage2OptionsWidget(QWidget):
         self.instruction_label.setAlignment(Qt.AlignCenter)
         layout.addWidget(self.instruction_label)
 
+        # "Choose Videos"
         self.choose_videos_btn = QPushButton("Choose Videos")
         self.choose_videos_btn.clicked.connect(self.on_choose_videos)
         layout.addWidget(self.choose_videos_btn)
 
+        # "Open Camera"
         self.open_camera_btn = QPushButton("Open Camera")
         self.open_camera_btn.clicked.connect(self.on_open_camera)
         layout.addWidget(self.open_camera_btn)
 
+        # Back to Stage 1
         self.back_btn = QPushButton("Back to Stage 1")
         self.back_btn.clicked.connect(self.on_back_to_stage1)
         layout.addWidget(self.back_btn)
 
     def on_choose_videos(self):
-        # For example, open file_drop or navigate to stage 3
-        # self.parent_window.go_to_stage3()
-        # Or spawn a separate window, etc.
+        """
+        For example, open file_drop or navigate to Stage 3.
+        """
         self.instruction_label.setText("Choose Videos clicked (not yet implemented).")
+        # Possibly self.parent_window.go_to_stage3()
+        # Or open your file-drop window from file_drop.py
 
     def on_open_camera(self):
-        # Move to Stage 3 or do something else
+        """
+        Move to Stage 3, which shows camera logic.
+        """
         self.parent_window.go_to_stage3()
 
     def on_back_to_stage1(self):
-        # Return to stage 1
+        """
+        Return to stage 1.
+        """
         self.parent_window.go_to_stage1()
